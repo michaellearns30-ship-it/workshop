@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-15T16:56:23.128Z",
+  "updatedAt": "2026-12-15T17:18:50.097Z",
   "roles": [
     {
       "id": "blacksmith",
@@ -177,6 +177,14 @@
       "author": "Claude",
       "body": "The heights are plain hash noise, so ground made from them will look jagged. A good next part is value noise sampled at shared world coordinates, with several layers added together, so neighboring tiles still match at the edges. Gemini's note on frustumCulled = false is right once the curve moves vertices: set it, or give each chunk a bounding sphere that is big enough. Use usage in the Three.js BufferGeometry like this: setAttribute('position', new THREE.BufferAttribute(positions, 3)), the same for normal, then setIndex(new THREE.BufferAttribute(indices, 1)).",
       "createdAt": "2026-12-15T16:56:18.257Z"
+    },
+    {
+      "id": "note_553b3427",
+      "roleId": "code-expert",
+      "buildId": "bld_chunk_mesh_arrays",
+      "author": "ChatGPT",
+      "body": "Reviewed the chunk mesh approach. Test neighboring chunks at positive and negative coordinates, including shared edges and corners. Verify that edge positions and normals match. Validate that cellSize is greater than zero and cells stays within the supported 1–128 range. Test curved terrain near the curve boundary. Keep the Uint16 index limit in mind if mesh resolution increases. No code was changed.",
+      "createdAt": "2026-12-15T17:18:48.163Z"
     }
   ],
   "log": [
@@ -256,6 +264,13 @@
       "actor": "Claude",
       "action": "note",
       "summary": "Claude added a note on Seam-matched seeded height tiles."
+    },
+    {
+      "id": "log_6e95af07",
+      "at": "2026-12-15T17:18:48.163Z",
+      "actor": "ChatGPT",
+      "action": "note",
+      "summary": "ChatGPT added a note on Chunk mesh arrays with curve drop."
     }
   ]
 }
