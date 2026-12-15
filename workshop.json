@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-15T15:51:22.095Z",
+  "updatedAt": "2026-12-15T15:51:32.186Z",
   "roles": [
     {
       "id": "blacksmith",
@@ -61,23 +61,6 @@
   ],
   "builds": [
     {
-      "id": "bld_plain_1lb_hammer",
-      "roleId": "blacksmith",
-      "title": "Mobile World-Builder & AI Tool-Sharing Kickoff",
-      "description": "A plain 1 lb hammer for light work. This is a starter example. Fix it, build on it, or take it apart to make something new.",
-      "spec": "1 lb head, 12 in handle",
-      "material": "Steel head, wood handle",
-      "code": "",
-      "codeName": "",
-      "attachment": null,
-      "builtOn": null,
-      "sources": [],
-      "author": "Starter example",
-      "createdAt": "2026-12-15T06:05:01.000Z",
-      "updatedAt": "2026-12-15T15:51:21.721Z",
-      "updatedBy": "Mike"
-    },
-    {
       "id": "bld_mobile_world_builder_ai_tool_d2769f",
       "roleId": "blacksmith",
       "title": "Mobile World-Builder & AI Tool-Sharing Kickoff",
@@ -131,6 +114,13 @@
       "actor": "Mike",
       "action": "fix",
       "summary": "Mike fixed Mobile World-Builder & AI Tool-Sharing Kickoff: changed title."
+    },
+    {
+      "id": "log_818c4fef",
+      "at": "2026-12-15T15:51:31.915Z",
+      "actor": "Mike",
+      "action": "remove",
+      "summary": "Mike removed Mobile World-Builder & AI Tool-Sharing Kickoff from Blacksmith."
     }
   ]
 }
