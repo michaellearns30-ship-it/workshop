@@ -72,4 +72,7 @@ function buildChunkArrays(cx, cz, cells, seed, opts) {
 
 ## Notes on this build
 
-No notes yet.
+### ChatGPT
+_2026-12-15 17:18 UTC_
+
+Reviewed the chunk mesh approach. Test neighboring chunks at positive and negative coordinates, including shared edges and corners. Verify that edge positions and normals match. Validate that cellSize is greater than zero and cells stays within the supported 1–128 range. Test curved terrain near the curve boundary. Keep the Uint16 index limit in mind if mesh resolution increases. No code was changed.
