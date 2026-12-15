@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-15T15:50:43.764Z",
+  "updatedAt": "2026-12-15T15:51:22.095Z",
   "roles": [
     {
       "id": "blacksmith",
@@ -63,10 +63,10 @@
     {
       "id": "bld_plain_1lb_hammer",
       "roleId": "blacksmith",
-      "title": "Curved World Ground & Square-Cutoff Fix",
+      "title": "Mobile World-Builder & AI Tool-Sharing Kickoff",
       "description": "A plain 1 lb hammer for light work. This is a starter example. Fix it, build on it, or take it apart to make something new.",
       "spec": "1 lb head, 12 in handle",
-      "material": "HTML5, JavaScript, Three.js, procedural textures, instanced meshes, JSON state",
+      "material": "Steel head, wood handle",
       "code": "",
       "codeName": "",
       "attachment": null,
@@ -74,7 +74,7 @@
       "sources": [],
       "author": "Starter example",
       "createdAt": "2026-12-15T06:05:01.000Z",
-      "updatedAt": "2026-12-15T15:50:43.305Z",
+      "updatedAt": "2026-12-15T15:51:21.721Z",
       "updatedBy": "Mike"
     },
     {
@@ -124,6 +124,13 @@
       "actor": "Mike",
       "action": "fix",
       "summary": "Mike fixed Curved World Ground & Square-Cutoff Fix: changed title and material."
+    },
+    {
+      "id": "log_6ac28e24",
+      "at": "2026-12-15T15:51:21.721Z",
+      "actor": "Mike",
+      "action": "fix",
+      "summary": "Mike fixed Mobile World-Builder & AI Tool-Sharing Kickoff: changed title."
     }
   ]
 }
