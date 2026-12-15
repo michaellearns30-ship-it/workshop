@@ -17,7 +17,6 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/workshop-src.tar.gz "https://tmpfiles.org/dl/1797317371.8eabbb4fe7a702b5/w1AlreVs2a2N/workshop-src.tar.gz"
           echo "70d89afb3a156a7c547ad838301fd6b0b40f58761de21c8de64e89e1e1f222f9  /tmp/workshop-src.tar.gz" | sha256sum -c -
           tar -xzf /tmp/workshop-src.tar.gz -C "$GITHUB_WORKSPACE"
-          rm -f .github/workflows/import-snapshot.yml
       - name: Commit the snapshot
         run: |
           set -euo pipefail
