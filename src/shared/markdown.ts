@@ -73,6 +73,7 @@ export function roleMarkdown(w: Workshop, role: Role): string {
     if (build.updatedAt) lines.push(`- Fixed by: ${build.updatedBy ?? 'Unknown'} at ${stamp(build.updatedAt)}`)
     if (build.spec) lines.push(`- Size or spec: ${build.spec}`)
     if (build.material) lines.push(`- Made of: ${build.material}`)
+    if (build.tools) lines.push(`- Tools used: ${build.tools.replace(/\n+/g, ' / ')}`)
     lines.push(`- Built on: ${build.builtOn ? buildLink(w, build.builtOn) : 'Alone'}`)
     if (build.sources.length) {
       for (const source of build.sources) {
@@ -116,6 +117,7 @@ export function buildMarkdown(w: Workshop, build: Build): string {
   if (build.updatedAt) lines.push(`- Fixed by: ${build.updatedBy ?? 'Unknown'} at ${stamp(build.updatedAt)}`)
   lines.push(`- Size or spec: ${build.spec || '—'}`)
   lines.push(`- Made of: ${build.material || '—'}`)
+  lines.push(`- Tools used: ${build.tools ? build.tools.replace(/\n+/g, ' / ') : '—'}`)
   lines.push(`- Built on: ${parent ? `${buildLink(w, parent.id)}` : 'Alone'}`)
   lines.push('')
   lines.push('## Where it came from')

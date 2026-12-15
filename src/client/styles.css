@@ -1737,6 +1737,14 @@ textarea:focus-visible {
   background: var(--bg-2);
 }
 
+.facts-grid .fact-wide {
+  grid-column: 1 / -1;
+}
+
+.facts-grid .fact-wide dd {
+  white-space: pre-line;
+}
+
 .facts-grid dt {
   color: var(--faint);
   font-size: 0.65rem;
@@ -2262,6 +2270,26 @@ textarea.is-invalid {
 
 .form-placeholder-note .icon {
   flex: none;
+}
+
+.form-rule-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 122, 56, 0.3);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 122, 56, 0.07);
+  color: #e9d7c7;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.form-rule-note .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent);
 }
 
 input:focus,

@@ -1,6 +1,7 @@
 import type { Attachment, BuildDraft, BuildPatch, Relation, ReplyReport, SourceDraft, Workshop } from './types'
 import {
   RELATION_LABELS,
+  TOOLS_RULE,
   addBuild,
   addNote,
   addRole,
@@ -112,24 +113,26 @@ export function generateWorkshopPack(
   lines.push('   addRoles, addBuilds, fixBuilds, addNotes. Leave out lists you do not need.')
   lines.push('4. Use existing bench ids and build ids. Do not make up ids for old items.')
   lines.push('5. Write in simple words. Say who made each thing in "madeBy" or "by".')
-  lines.push('6. addBuilds item fields:')
+  lines.push(`6. ${TOOLS_RULE}`)
+  lines.push('7. addBuilds item fields:')
   lines.push('   - id: optional new id (letters, numbers, dash, underscore). Give one if a later')
   lines.push('     new build will point to this one.')
   lines.push('   - roleId: an existing bench id (or "bench" with a bench name).')
-  lines.push('   - title, description, spec, material, code, codeName, madeBy.')
+  lines.push('   - title, description, spec, material, tools, code, codeName, madeBy.')
+  lines.push('   - tools: every tool used to make the build: name, maker, and where it came from.')
   lines.push('   - builtOn: an existing build id, or null for "alone".')
   lines.push('   - sources: a list of {"sourceId": "build id", "relation": "...", "part": "..."}.')
   lines.push('     relation is "taken-apart", "moved-bench", or "made-new".')
   lines.push('     "moved-bench" means a part moved from a build on a DIFFERENT bench.')
   lines.push('     Give the part name for "taken-apart" and "moved-bench" (for example "frame").')
-  lines.push('7. fixBuilds item: {"id": "existing build id", plus only the fields to change, "by": "your name"}.')
-  lines.push('   You can change title, roleId/bench, description, spec, material, code, codeName,')
+  lines.push('8. fixBuilds item: {"id": "existing build id", plus only the fields to change, "by": "your name"}.')
+  lines.push('   You can change title, roleId/bench, description, spec, material, tools, code, codeName,')
   lines.push('   attachment, builtOn, and sources. Send sources as the full new list.')
-  lines.push('8. addNotes item: {"buildId": "existing build id"} or {"bench": "bench id"},')
+  lines.push('9. addNotes item: {"buildId": "existing build id"} or {"bench": "bench id"},')
   lines.push('   plus "text" and "by".')
-  lines.push('9. You may add several builds in one reply. Put a parent before its child, or give')
+  lines.push('10. You may add several builds in one reply. Put a parent before its child, or give')
   lines.push('   the parent a new "id" and point builtOn or sourceId at that id.')
-  lines.push('10. Repair, do not delete. Do not add fake log lines. The Workshop writes the log.')
+  lines.push('11. Repair, do not delete. Do not add fake log lines. The Workshop writes the log.')
   lines.push('')
   lines.push('=== AT A GLANCE ===')
   lines.push('')
@@ -145,6 +148,7 @@ export function generateWorkshopPack(
     lines.push(`  bench: ${build.roleId} (${roleName(w, build.roleId)}) | made by: ${build.author} | at: ${build.createdAt}`)
     if (build.spec) lines.push(`  size or spec: ${build.spec}`)
     if (build.material) lines.push(`  made of: ${build.material}`)
+    lines.push(`  tools used: ${build.tools ? build.tools.replace(/\n+/g, ' / ') : 'not given'}`)
     if (build.builtOn) {
       const parent = getBuild(w, build.builtOn)
       lines.push(`  built on: [${build.builtOn}] ${parent?.title ?? 'a removed build'}`)
@@ -319,6 +323,7 @@ function prepareAddBuild(raw: Rec, state: Workshop, fallbackAuthor: string): { p
     description: cleanBody(firstText(raw.description, raw.what, raw.whatItIs, raw.about)),
     spec: cleanLine(firstText(raw.spec, raw.size, raw.weight, raw.sizeOrSpec, raw.specs)),
     material: cleanLine(firstText(raw.material, raw.madeOf, raw.materials)),
+    tools: cleanBody(firstText(raw.tools, raw.toolsUsed, raw.tools_used)),
     code: cleanCode(text(raw.code)),
     codeName: cleanLine(firstText(raw.codeName, raw.codeFile, raw.filename)),
     attachment: (raw.attachment as Attachment | null | undefined) ?? null,
@@ -465,6 +470,7 @@ function applyFixBuilds(
       if (has(item, 'description') || has(item, 'what')) patch.description = text(item.description ?? item.what)
       if (has(item, 'spec') || has(item, 'size') || has(item, 'weight')) patch.spec = text(item.spec ?? item.size ?? item.weight)
       if (has(item, 'material') || has(item, 'madeOf')) patch.material = text(item.material ?? item.madeOf)
+      if (has(item, 'tools') || has(item, 'toolsUsed')) patch.tools = text(item.tools ?? item.toolsUsed)
       if (has(item, 'code')) patch.code = text(item.code)
       if (has(item, 'codeName') || has(item, 'codeFile')) patch.codeName = text(item.codeName ?? item.codeFile)
       if (has(item, 'attachment')) patch.attachment = (item.attachment as Attachment | null) ?? null
@@ -589,6 +595,7 @@ function differs(existing: Workshop['builds'][number], incoming: Workshop['build
     'description',
     'spec',
     'material',
+    'tools',
     'code',
     'codeName',
     'attachment',
@@ -646,6 +653,7 @@ function applyFullWorkshop(
           description: b.description,
           spec: b.spec,
           material: b.material,
+          tools: b.tools,
           code: b.code,
           codeName: b.codeName,
           attachment: b.attachment,
@@ -700,6 +708,7 @@ function applyFullWorkshop(
         description: incomingBuild.description,
         spec: incomingBuild.spec,
         material: incomingBuild.material,
+        tools: incomingBuild.tools,
         code: incomingBuild.code,
         codeName: incomingBuild.codeName,
         attachment: incomingBuild.attachment,

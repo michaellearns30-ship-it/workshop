@@ -35,6 +35,7 @@ function draft(over: Partial<BuildDraft> & { roleId: string; title: string }): B
     description: 'A plain test build.',
     spec: '',
     material: '',
+    tools: '',
     code: '',
     codeName: '',
     attachment: null,
@@ -79,6 +80,8 @@ describe('seed workshop', () => {
     expect(w.builds[0].roleId).toBe('blacksmith')
     expect(w.builds[0].builtOn).toBeNull()
     expect(w.builds[0].sources).toEqual([])
+    // Older builds without a tools field still load, with an empty string.
+    expect(w.builds[0].tools).toBe('')
     expect(w.notes).toEqual([])
     expect(w.log.map((entry) => entry.summary)).toEqual([
       'The Workshop opened with 8 benches.',
@@ -247,6 +250,66 @@ describe('bench, fix, delete, notes and files', () => {
     expect(buildNotes(withBuildNote.workshop, 'bld_plain_1lb_hammer')[0].roleId).toBe('blacksmith')
     expect(withBuildNote.workshop.log.at(-1)?.summary).toBe('Gemini added a note on Plain 1 lb hammer.')
     expect(() => addNote(seed(), { roleId: 'blacksmith', author: 'Mike', body: '   ' })).toThrow(/Write a note/i)
+  })
+
+  test('tools used are saved, fixed, shown in the build page data, Markdown, and the pack', () => {
+    const added = addBuild(
+      seed(),
+      draft({
+        roleId: 'blacksmith',
+        title: 'Engraved hammer',
+        author: 'Mike',
+        tools: 'Gemini image tool for the picture; build code from bld_plain_1lb_hammer',
+      }),
+      { now: stamp(12), id: 'bld_engraved' },
+    )
+    expect(added.build.tools).toBe('Gemini image tool for the picture; build code from bld_plain_1lb_hammer')
+
+    const fixed = updateBuild(
+      added.workshop,
+      added.build.id,
+      { tools: 'Gemini image tool for the picture\nBuild code from bld_plain_1lb_hammer' },
+      { editor: 'Mike' },
+      { now: stamp(13) },
+    )
+    expect(fixed.build.tools).toBe('Gemini image tool for the picture\nBuild code from bld_plain_1lb_hammer')
+    expect(fixed.workshop.log.at(-1)?.summary).toBe('Mike fixed Engraved hammer: changed tools used.')
+
+    // Existing builds without tools still normalize and can be edited.
+    const old = JSON.parse(readFileSync(new URL('../workshop.json', import.meta.url), 'utf8'))
+    expect('tools' in old.builds[0]).toBe(false)
+    const normalized = normalizeWorkshop(old)
+    expect(normalized.builds[0].tools).toBe('')
+    expect(() => updateBuild(normalized, 'bld_plain_1lb_hammer', { tools: 'Gemini image tool' }, { editor: 'Mike' })).not.toThrow()
+
+    const markdown = renderWorkshopMarkdown(fixed.workshop)
+    expect(markdown['builds/bld_engraved.md']).toContain('Tools used: Gemini image tool for the picture / Build code from bld_plain_1lb_hammer')
+    expect(markdown['roles/blacksmith.md']).toContain('Tools used: Gemini image tool for the picture / Build code from bld_plain_1lb_hammer')
+
+    const pack = generateWorkshopPack(fixed.workshop, { repoUrl: 'https://github.com/michaellearns30-ship-it/workshop', now: stamp(14) })
+    expect(pack).toContain('Write down every tool you used to make this build: its name, who made it, and where it came from. If you used code or a part from another build, name that build and its id. Never hide a tool.')
+    expect(pack).toContain('tools used: Gemini image tool for the picture / Build code from bld_plain_1lb_hammer')
+    expect(pack).toContain('tools used: not given')
+  })
+
+  test('a pasted reply can add and fix tools used', () => {
+    const reply = {
+      addBuilds: [
+        {
+          id: 'bld_tool_test',
+          roleId: 'blacksmith',
+          title: 'Tool test build',
+          description: 'A build that lists its tools.',
+          tools: 'Gemini image tool for the picture; code from bld_plain_1lb_hammer',
+          madeBy: 'Gemini',
+        },
+      ],
+      fixBuilds: [{ id: 'bld_plain_1lb_hammer', tools: 'Hand-drawn sketch; notes from Mike', by: 'Gemini' }],
+    }
+    const preview = previewReply(seed(), JSON.stringify(reply), { now: stamp(15) })
+    expect(preview.report.warnings).toEqual([])
+    expect(getBuild(preview.next, 'bld_tool_test')!.tools).toBe('Gemini image tool for the picture; code from bld_plain_1lb_hammer')
+    expect(getBuild(preview.next, 'bld_plain_1lb_hammer')!.tools).toBe('Hand-drawn sketch; notes from Mike')
   })
 
   test('a small file can be attached and an oversized file is rejected', () => {

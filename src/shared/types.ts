@@ -28,6 +28,7 @@ export interface Build {
   description: string
   spec: string
   material: string
+  tools: string
   code: string
   codeName: string
   attachment: Attachment | null
@@ -79,6 +80,7 @@ export interface BuildDraft {
   description: string
   spec: string
   material: string
+  tools: string
   code: string
   codeName: string
   attachment: Attachment | null

@@ -7,6 +7,7 @@ import {
   RELATION_HINTS,
   RELATION_LABELS,
   RELATIONS,
+  TOOLS_RULE,
   addBuild,
   addNote,
   addRole,
@@ -1693,6 +1694,7 @@ function buildPage(data: Workshop, buildId: string): HTMLElement {
         { class: 'facts-grid' },
         h('div', { class: 'fact' }, h('dt', {}, 'Size, weight, or spec'), h('dd', {}, build.spec || 'Not given')),
         h('div', { class: 'fact' }, h('dt', {}, 'Made of'), h('dd', {}, build.material || 'Not given')),
+        h('div', { class: 'fact fact-wide' }, h('dt', {}, 'Tools used'), h('dd', {}, build.tools || 'Not given')),
         h('div', { class: 'fact' }, h('dt', {}, 'Bench'), h('dd', {}, role ? role.name : 'Unknown bench')),
         h('div', { class: 'fact' }, h('dt', {}, 'Build id'), h('dd', {}, h('code', {}, build.id))),
       ),
@@ -1903,6 +1905,14 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
     reader.readAsDataURL(file)
   })
 
+  const toolsInput = h('textarea', {
+    id: 'f-tools',
+    name: 'tools',
+    rows: 3,
+    autocomplete: 'off',
+    placeholder: 'Example: Gemini image tool for the picture; build code from build #3.',
+    value: build?.tools ?? '',
+  }) as HTMLTextAreaElement
   const codeInput = h('textarea', {
     id: 'f-code',
     name: 'code',
@@ -1977,7 +1987,9 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
     h(
       'section',
       { class: 'form-panel panel' },
-      h('div', { class: 'form-panel-head' }, h('span', { class: 'form-step' }, '03'), h('div', {}, h('h2', {}, 'Code or file'), h('p', {}, 'Optional. Add code, build steps, or one small file.'))),
+      h('div', { class: 'form-panel-head' }, h('span', { class: 'form-step' }, '03'), h('div', {}, h('h2', {}, 'Tools, code, or file'), h('p', {}, 'Optional. Name the tools you used, add code or build steps, or one small file.'))),
+      h('p', { class: 'form-rule-note' }, iconEl('info'), h('span', {}, TOOLS_RULE)),
+      field('Tools used', toolsInput, { hint: 'Name each tool and its maker. Example: Gemini image tool for the picture; build code from Carpenter build #3.' }),
       field('Code or build notes', codeInput),
       field('Code name', codeNameInput, { hint: 'Optional. Helps others know what the code is.' }),
       h('div', { class: 'field' }, h('label', { for: 'f-file' }, 'Attach a small file'), fileInput, fileInfo),
@@ -2041,6 +2053,7 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
       description: descInput.value,
       spec: specInput.value,
       material: materialInput.value,
+      tools: toolsInput.value,
       code: codeInput.value,
       codeName: codeNameInput.value,
       attachment,
@@ -2065,6 +2078,7 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
             description: draft.description,
             spec: draft.spec,
             material: draft.material,
+            tools: draft.tools,
             code: draft.code,
             codeName: draft.codeName,
             attachment: draft.attachment,
@@ -2333,13 +2347,14 @@ function packPage(data: Workshop): HTMLElement {
         description: 'A heavier hammer built on the 1 lb one.',
         spec: '2 lb head, 14 in handle',
         material: 'Steel head, wood handle',
+        tools: 'Gemini image tool for the picture; build code from bld_plain_1lb_hammer',
         madeBy: 'An AI name',
         builtOn: 'bld_plain_1lb_hammer',
         sources: [],
       },
     ],
     addRoles: [],
-    fixBuilds: [{ id: 'bld_plain_1lb_hammer', spec: '1 lb head, 12 in handle', by: 'An AI name' }],
+    fixBuilds: [{ id: 'bld_plain_1lb_hammer', spec: '1 lb head, 12 in handle', tools: 'Hand-drawn sketch; notes by an AI', by: 'An AI name' }],
     addNotes: [{ bench: 'blacksmith', text: 'Try a heavier head next.', by: 'An AI name' }],
   }
 
@@ -2349,6 +2364,7 @@ function packPage(data: Workshop): HTMLElement {
     JSON.stringify(example, null, 2),
     '',
     'Link types: "taken-apart" (took a part off another build), "moved-bench" (moved a part from a build on a different bench), "made-new" (made something new from other builds).',
+    `Tools rule: ${TOOLS_RULE}`,
     'A reply with a full workshop.json-shaped object also works: new builds, benches, and notes are added, and fixed builds need a newer updatedAt. The log is always rebuilt by the Workshop, not by the AI.',
   ].join('\n')
 

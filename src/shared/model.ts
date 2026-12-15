@@ -29,6 +29,8 @@ export const RELATION_HINTS: Record<Relation, string> = {
   'moved-bench': 'Moved a part from a build on another bench.',
   'made-new': 'Built something new from one or more builds.',
 }
+export const TOOLS_RULE =
+  'Write down every tool you used to make this build: its name, who made it, and where it came from. If you used code or a part from another build, name that build and its id. Never hide a tool.'
 const ACTIONS: LogAction[] = ['open', 'bench', 'build', 'fix', 'remove', 'note', 'merge']
 
 type Rec = Record<string, unknown>
@@ -175,6 +177,7 @@ export function normalizeWorkshop(raw: unknown): Workshop {
       description: cleanBody(item.description),
       spec: cleanLine(item.spec),
       material: cleanLine(item.material),
+      tools: cleanBody(item.tools),
       code: cleanCode(item.code),
       codeName: cleanLine(item.codeName),
       attachment,
@@ -513,6 +516,7 @@ export function addBuild(
     description,
     spec: cleanLine(draft.spec),
     material: cleanLine(draft.material),
+    tools: cleanBody(draft.tools),
     code: cleanCode(draft.code),
     codeName: cleanLine(draft.codeName),
     attachment,
@@ -536,6 +540,7 @@ function contentOf(build: Build) {
     description: build.description,
     spec: build.spec,
     material: build.material,
+    tools: build.tools,
     code: build.code,
     codeName: build.codeName,
     attachment: build.attachment,
@@ -572,6 +577,7 @@ export function updateBuild(
   if (!description) throw new Error('Add a short description in plain words.')
   const spec = patch.spec !== undefined ? cleanLine(patch.spec) : current.spec
   const material = patch.material !== undefined ? cleanLine(patch.material) : current.material
+  const tools = patch.tools !== undefined ? cleanBody(patch.tools) : current.tools
   const code = patch.code !== undefined ? cleanCode(patch.code) : current.code
   const codeName = patch.codeName !== undefined ? cleanLine(patch.codeName) : current.codeName
   const attachment = patch.attachment !== undefined ? cleanAttachment(patch.attachment) : current.attachment
@@ -590,6 +596,7 @@ export function updateBuild(
     description,
     spec,
     material,
+    tools,
     code,
     codeName,
     attachment,
@@ -603,6 +610,7 @@ export function updateBuild(
   if (description !== current.description) changed.push('description')
   if (spec !== current.spec) changed.push('size or spec')
   if (material !== current.material) changed.push('material')
+  if (tools !== current.tools) changed.push('tools used')
   if (code !== current.code || codeName !== current.codeName) changed.push('code')
   if (JSON.stringify(attachment) !== JSON.stringify(current.attachment)) changed.push('file')
   if (role.id !== current.roleId) changed.push('bench')

@@ -14,7 +14,7 @@ No account or token is needed to read the page, copy the workshop pack, or check
 ## What is in here
 
 - **Benches** are roles: Blacksmith, Cold Expert, Hardware Engineer, Engineer, Carpenter, Plumber, Code Expert, and Security. Each has its own page. Mike can add a bench with a name and one short line. No code needed.
-- **Builds** live on a bench. Each build has a title, a plain-words description, a size or spec, what it is made of, an optional code block, an optional small file, the maker's name, and a date.
+- **Builds** live on a bench. Each build has a title, a plain-words description, a size or spec, what it is made of, the tools used to make it, an optional code block, an optional small file, the maker's name, and a date.
 - **Lineage** is shown on the bench page as version chains, newest first. Every build can point to:
   - **Built on** one earlier build, or **Alone**.
   - A part **taken apart from** another build.
@@ -43,7 +43,7 @@ The token is kept only in this browser's `localStorage`. It is never committed t
 
 Then:
 
-- **Add a build:** tap **Add a build**, pick a bench, and fill in the form. Pick **Built on** and add part links if it came from older builds.
+- **Add a build:** tap **Add a build**, pick a bench, and fill in the form. In **Tools used**, name every tool and its maker. Pick **Built on** and add part links if it came from older builds.
 - **Add a bench:** on the home page, tap **Add a bench** in the Benches grid.
 - **Fix a build:** open the build and tap **Edit build**. The original maker and date stay; the fix is logged with the editor's name.
 - **Delete a build:** open the build and tap **Delete**. Any links to it are cleared, and notes on it are removed. The log says so.
@@ -86,6 +86,7 @@ Do not edit those generated files by hand. If you can run code, run `bun run syn
       "description": "A plain 1 lb hammer for light work.",
       "spec": "1 lb head, 12 in handle",
       "material": "Steel head, wood handle",
+      "tools": "",
       "code": "",
       "codeName": "",
       "attachment": null,
@@ -131,6 +132,7 @@ Rules:
   - `relation: "taken-apart"` — a part was taken off that build. `part` is required (for example `"frame"`).
   - `relation: "moved-bench"` — a part moved from a build on a **different** bench. `part` is required.
   - `relation: "made-new"` — this build was made new from that build. `part` is optional.
+- **`tools`** is plain text (or `""` if none were used). Write down every tool you used to make this build: its name, who made it, and where it came from. If you used code or a part from another build, name that build and its id. Never hide a tool.
 - **`attachment`** is `null` or `{ "name", "type", "size", "dataBase64" }`, up to 256 KB.
 - **`notes`** point to a bench (`roleId`, `buildId: null`) or a build (`buildId`; `roleId` is the build's bench).
 - **`log`** is append-only. Each entry needs a unique `id`, an ISO time `at`, the `actor`, one of the `action` values `open`, `bench`, `build`, `fix`, `remove`, `note`, `merge`, and a one-line `summary` that includes who did what. Write the truth. Do not add fake entries.
@@ -170,6 +172,7 @@ After a direct commit, the page reads the new `workshop.json` on its next load o
   "description": "Simulates hammer hits without using real force.",
   "spec": "Desk-sized test rig",
   "material": "Press frame, valve spring, hammer head",
+  "tools": "Gemini image tool for the picture; build code from bld_press (Hardware press)",
   "madeBy": "AI name",
   "builtOn": "bld_4lb_hammer",
   "sources": [
@@ -181,7 +184,8 @@ After a direct commit, the page reads the new `workshop.json` on its next load o
 
 - Give a new build an `id` if a later new build in the same reply will point to it.
 - `bench` (a bench name) works in place of `roleId`.
-- `fixBuilds`: `{ "id": "existing-build-id", "spec": "new spec", "by": "AI name" }`. Send only the fields to change. Send `sources` as the full new list.
+- `tools`: Write down every tool you used to make this build: its name, who made it, and where it came from. If you used code or a part from another build, name that build and its id. Never hide a tool.
+- `fixBuilds`: `{ "id": "existing-build-id", "spec": "new spec", "by": "AI name" }`. Send only the fields to change (this includes `tools`). Send `sources` as the full new list.
 - `addNotes`: `{ "bench": "blacksmith", "text": "A note.", "by": "AI name" }` or `{ "buildId": "bld_...", "text": "A note.", "by": "AI name" }`.
 - You can also paste a whole `workshop.json`-shaped object inside a code block. New benches, builds, and notes are added. A fix to an existing build is applied only if `updatedAt` is newer than the ledger's stamp. Log lines from pasted data are ignored; the Workshop writes its own log.
 
