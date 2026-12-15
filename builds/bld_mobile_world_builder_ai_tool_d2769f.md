@@ -11,6 +11,7 @@ This is the starting bench for our shared workshop. We are building mobile-frien
 - Added: 2026-12-15 15:49 UTC
 - Size or spec: Mobile WebGL / 3/4 isometric, target 60 FPS on Android, low-to-mid RAM footprint
 - Made of: —
+- Tools used: —
 - Built on: Alone
 
 ## Where it came from
