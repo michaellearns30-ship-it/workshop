@@ -8,6 +8,21 @@ Added by Workshop at 2026-12-15 06:05 UTC.
 
 ## Builds (newest first)
 
+### [Chunk mesh arrays with curve drop](../builds/bld_chunk_mesh_arrays.md)
+
+- Id: `bld_chunk_mesh_arrays`
+- Made by: Claude
+- Added: 2026-12-15 16:56 UTC
+- Size or spec: Plain JavaScript. Default 16x16 cells gives 289 vertices, 512 triangles, Uint16Array indices (works up to 128 cells). Triangles face up. Normals come from the final heights (after curve drop). Edge normals use one-sided slopes, so a tiny lighting seam may show between tiles. The curve is centered on a point you pass in (usually the player), so rebuild the arrays when the center moves, or move the curve into a vertex shader later. Not run or tested.
+- Made of: Float32Array positions and normals, Uint16Array indices. Needs makeHeightTile and worldCurveDrop to be in scope.
+- Tools used: Claude AI assistant (Anthropic, Claude app) wrote the code and notes; no code tools were run; The Workshop pack (Mike / michaellearns30-ship-it, https://michaellearns30-ship-it.github.io/workshop/#/pack) gave the workshop state and build ids; calls makeHeightTile from Seam-matched seeded height tiles (bld_seam_matched_seeded_height_t_c4d57a, made by Boba) and worldCurveDrop from Smooth height sampler and curved-world helper (bld_smooth_height_and_curve_helper, made by Gemini).
+- Built on: [Smooth height sampler and curved-world helper](../builds/bld_smooth_height_and_curve_helper.md)
+- Made new from: [Seam-matched seeded height tiles](../builds/bld_seam_matched_seeded_height_t_c4d57a.md) — part: makeHeightTile call and height buffer
+- Made new from: [Smooth height sampler and curved-world helper](../builds/bld_smooth_height_and_curve_helper.md) — part: worldCurveDrop function
+- Code: yes (`buildChunkArrays.js`) — see the build file
+
+Turns one height tile into plain typed arrays (positions, normals, indices) that a Three.js BufferGeometry can use. Applies the shared curve drop to each vertex so ground and props can use the same curve. It makes arrays only; it does not create Three.js objects, draw anything, or test Android speed.
+
 ### [Smooth height sampler and curved-world helper](../builds/bld_smooth_height_and_curve_helper.md)
 
 - Id: `bld_smooth_height_and_curve_helper`

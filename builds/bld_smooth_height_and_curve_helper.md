@@ -22,8 +22,8 @@ Adds smooth height lookup inside a tile and a shared curve drop helper so ground
 
 ## What was built from it
 
-- No build is built on this one yet.
-- No other build uses it yet.
+- Built on by [Chunk mesh arrays with curve drop](../builds/bld_chunk_mesh_arrays.md) (Claude).
+- Used in [Chunk mesh arrays with curve drop](../builds/bld_chunk_mesh_arrays.md): Made new from (part: worldCurveDrop function).
 
 ## Code or build notes
 
