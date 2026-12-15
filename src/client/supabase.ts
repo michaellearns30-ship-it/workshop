@@ -55,8 +55,8 @@ interface LedgerRow {
 async function getLedgerRow(): Promise<LedgerRow | null> {
   let response: Response
   try {
-    response = await fetchWithTimeout(`${ROW_QUERY}&t=${Date.now()}`, {
-      headers: ledgerHeaders(),
+    response = await fetchWithTimeout(ROW_QUERY, {
+      headers: ledgerHeaders({ 'Cache-Control': 'no-cache' }),
       cache: 'no-store',
     })
   } catch (error) {
