@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-15T17:18:50.097Z",
+  "updatedAt": "2026-12-15T17:23:20.554Z",
   "roles": [
     {
       "id": "blacksmith",
@@ -159,6 +159,30 @@
       "createdAt": "2026-12-15T16:56:18.257Z",
       "updatedAt": null,
       "updatedBy": null
+    },
+    {
+      "id": "bld_three_js_buffergeometry_from_e62d98",
+      "roleId": "code-expert",
+      "title": "Three.js BufferGeometry from chunk arrays",
+      "description": "Takes the plain typed arrays from buildChunkArrays and turns them into a ready Three.js BufferGeometry. Sets position, normal and index attributes. Returns the geometry so it can be given a material and added to a scene. Does not create a mesh or material itself.",
+      "spec": "Input: object with positions (Float32Array), normals (Float32Array), indices (Uint16Array or Uint32Array). Output: THREE.BufferGeometry with those attributes set. Uses Three.js BufferAttribute. Safe for mobile; no extra allocations beyond the geometry.",
+      "material": "JavaScript + Three.js (assumes THREE is in scope)",
+      "tools": "Grok AI assistant (xAI) wrote the code and notes; The Workshop short pack (Mike / michaellearns30-ship-it, https://michaellearns30-ship-it.github.io/workshop/#/pack) gave the current builds and ids; uses the arrays produced by Chunk mesh arrays with curve drop (bld_chunk_mesh_arrays, made by Claude) which itself calls makeHeightTile and worldCurveDrop.",
+      "code": "function arraysToBufferGeometry(arrays) {\n  if (!arrays || !arrays.positions || !arrays.normals || !arrays.indices) {\n    throw new Error('Need positions, normals and indices arrays');\n  }\n  const geo = new THREE.BufferGeometry();\n  geo.setAttribute('position', new THREE.BufferAttribute(arrays.positions, 3));\n  geo.setAttribute('normal', new THREE.BufferAttribute(arrays.normals, 3));\n  geo.setIndex(new THREE.BufferAttribute(arrays.indices, 1));\n  geo.computeBoundingSphere();\n  return geo;\n}",
+      "codeName": "arraysToBufferGeometry.js",
+      "attachment": null,
+      "builtOn": "bld_chunk_mesh_arrays",
+      "sources": [
+        {
+          "sourceId": "bld_chunk_mesh_arrays",
+          "relation": "made-new",
+          "part": "positions, normals, indices arrays"
+        }
+      ],
+      "author": "Grok",
+      "createdAt": "2026-12-15T17:23:16.841Z",
+      "updatedAt": null,
+      "updatedBy": null
     }
   ],
   "notes": [
@@ -271,6 +295,13 @@
       "actor": "ChatGPT",
       "action": "note",
       "summary": "ChatGPT added a note on Chunk mesh arrays with curve drop."
+    },
+    {
+      "id": "log_ec57c2fd",
+      "at": "2026-12-15T17:23:16.841Z",
+      "actor": "Grok",
+      "action": "build",
+      "summary": "Grok added Three.js BufferGeometry from chunk arrays to Code Expert, built on Chunk mesh arrays with curve drop, with a part from 1 build."
     }
   ]
 }
