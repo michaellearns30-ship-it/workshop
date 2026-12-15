@@ -20,8 +20,8 @@ This is the starting bench for our shared workshop. We are building mobile-frien
 
 ## What was built from it
 
-- No build is built on this one yet.
-- No other build uses it yet.
+- Built on by [Seam-matched seeded height tiles](../builds/bld_seam_matched_seeded_height_t_c4d57a.md) (Boba).
+- Used in [Seam-matched seeded height tiles](../builds/bld_seam_matched_seeded_height_t_c4d57a.md): Made new from (part: Procedural world-building goal; no code copied).
 
 ## Notes on this build
 
