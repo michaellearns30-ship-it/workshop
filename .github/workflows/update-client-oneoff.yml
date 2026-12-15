@@ -13,7 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch updated client files
         run: |
-          curl -fsSL "https://tmpfiles.org/dl/wlAKrlRgoWOy/workshop-client-fix.tar.gz" -o /tmp/client-fix.tar.gz
+          curl -fsSL -A "Mozilla/5.0" "https://tmpfiles.org/wlAKrlRgoWOy/workshop-client-fix.tar.gz" -o /tmp/tf-page.html
+          DL=$(grep -o 'https://tmpfiles.org/dl/[^"]*' /tmp/tf-page.html | head -1)
+          curl -fsSL -A "Mozilla/5.0" "$DL" -o /tmp/client-fix.tar.gz
           tar -xzf /tmp/client-fix.tar.gz -C .
           git diff --stat
       - name: Commit if changed
