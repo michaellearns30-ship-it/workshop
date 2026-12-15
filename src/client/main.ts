@@ -1231,10 +1231,10 @@ function homePage(data: Workshop): HTMLElement {
     'div',
     { class: 'stats-row', 'aria-label': 'Workshop totals' },
     [
-      ['Benches', data.roles.length],
-      ['Builds', data.builds.length],
+      [data.roles.length === 1 ? 'Bench' : 'Benches', data.roles.length],
+      [data.builds.length === 1 ? 'Build' : 'Builds', data.builds.length],
       [movedParts === 1 ? 'Part reused' : 'Parts reused', movedParts],
-      ['Notes', data.notes.length],
+      [data.notes.length === 1 ? 'Note' : 'Notes', data.notes.length],
     ].map(([label, value]) =>
       h('div', { class: 'stat' }, h('span', { class: 'stat-num' }, String(value)), h('span', { class: 'stat-label' }, String(label))),
     ),
