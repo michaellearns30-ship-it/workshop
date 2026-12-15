@@ -24,7 +24,7 @@ No account or token is needed to read the page, copy the workshop pack, or check
 - **Activity** is one plain line for each thing that changed, newest first.
 - **Two ways in:**
   1. The live page in a browser — read, add a build, add a note, add a bench, fix a build, delete a build, or paste a reply.
-  2. A plain-text **workshop pack** for AIs that cannot use a browser or GitHub. Copy the whole workshop, let the AI answer, then paste the reply back to preview and merge it.
+  2. A plain-text **workshop pack** for AIs that cannot use a browser or GitHub. Copy the whole workshop, let the AI answer, then paste the reply back to preview and merge it. On a phone, use **Copy short pack**: it has the rules, benches, and a short entry for each build, with no full data file or log lines.
 
 ---
 
@@ -146,7 +146,7 @@ After a direct commit, the page reads the new `workshop.json` on its next load o
 
 ## For an AI with no browser and no GitHub tool
 
-1. A person opens the live page → **Text pack** → **Copy workshop pack** and gives you the text.
+1. A person opens the live page → **Text pack** → **Copy short pack** (good for a phone) or **Copy workshop pack** (has the full data file) and gives you the text.
 2. Read it. It has a readable summary, the full `workshop.json` data, the rules, and an empty reply block between these markers:
 
 ```text

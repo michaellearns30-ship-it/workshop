@@ -29,7 +29,7 @@ import {
   updateBuild,
   versionChains,
 } from '../shared/model'
-import { PackError, generateWorkshopPack, previewReply } from '../shared/pack'
+import { PackError, generateShortWorkshopPack, generateWorkshopPack, packSizeWords, previewReply } from '../shared/pack'
 import type {
   Attachment,
   Build,
@@ -742,8 +742,10 @@ function openDeleteModal(buildId: string) {
   openModal(modal)
 }
 
-function openPackFallbackModal(pack: string) {
-  const { modal, body } = modalShell('fallback-title', 'Copy workshop pack', 'Copy the text by hand', true)
+function openPackFallbackModal(pack: string, kind: 'full' | 'short' = 'full') {
+  const full = kind === 'full'
+  const label = full ? 'workshop pack' : 'short pack'
+  const { modal, body } = modalShell('fallback-title', full ? 'Copy workshop pack' : 'Copy short pack', 'Copy the text by hand', true)
   const textarea = h('textarea', {
     class: 'pack-fallback-text',
     rows: 16,
@@ -752,7 +754,7 @@ function openPackFallbackModal(pack: string) {
     value: pack,
   }) as HTMLTextAreaElement
   body.append(
-    h('p', { class: 'modal-copy' }, 'This browser blocked the clipboard button. The whole pack is in the box below. Select it and copy, or try the button again.'),
+    h('p', { class: 'modal-copy' }, `This browser blocked the clipboard button. The ${full ? 'whole pack' : 'short pack'} is in the box below. Select it and copy, or try the button again.`),
     textarea,
     h(
       'div',
@@ -768,7 +770,7 @@ function openPackFallbackModal(pack: string) {
             const ok = await writeClipboard(pack)
             if (ok) {
               closeModal()
-              showToast('Workshop pack copied.', 'ok')
+              showToast(full ? 'Workshop pack copied.' : 'Short pack copied.', 'ok')
             } else {
               showToast('Use your device copy command on the selected text.', 'info')
             }
@@ -799,19 +801,20 @@ async function writeClipboard(value: string): Promise<boolean> {
   return false
 }
 
-async function copyWorkshopPack(note?: HTMLElement) {
+async function copyWorkshopPack(kind: 'full' | 'short' = 'full', note?: HTMLElement) {
   if (!state.data) return
-  const pack = generateWorkshopPack(state.data, {
+  const opts = {
     repoUrl: REPO_URL,
     liveUrl: LIVE_URL,
     now: new Date().toISOString(),
-  })
+  }
+  const pack = kind === 'short' ? generateShortWorkshopPack(state.data, opts) : generateWorkshopPack(state.data, opts)
   const ok = await writeClipboard(pack)
   if (ok) {
-    if (note) note.textContent = `Copied ${formatBytes(pack.length)} of text. Give it to an AI.`
-    showToast('Workshop pack copied.', 'ok')
+    if (note) note.textContent = `Copied ${packSizeWords(pack.length)} of text (${kind === 'short' ? 'short pack' : 'full pack'}). Give it to an AI.`
+    showToast(kind === 'short' ? 'Short pack copied.' : 'Workshop pack copied.', 'ok')
   } else {
-    openPackFallbackModal(pack)
+    openPackFallbackModal(pack, kind)
   }
 }
 
@@ -1343,6 +1346,7 @@ function homePage(data: Workshop): HTMLElement {
           { class: 'hero-actions' },
           h('a', { class: 'btn btn-primary btn-big', href: '#/new' }, iconEl('plus'), 'Add a build'),
           h('button', { class: 'btn btn-secondary btn-big', type: 'button', onclick: () => copyWorkshopPack() }, iconEl('copy'), 'Copy workshop pack'),
+          h('button', { class: 'btn btn-secondary btn-big', type: 'button', id: 'hero-copy-short-pack-btn', onclick: () => copyWorkshopPack('short') }, iconEl('copy'), 'Copy short pack'),
         ),
         h('p', { class: 'hero-foot' }, iconEl('info'), 'No token needed to read, copy, or paste a reply. A token is needed to save from the page.'),
       ),
@@ -2220,13 +2224,42 @@ function packPage(data: Workshop): HTMLElement {
       )
     : null
 
-  const copyNote = h('p', { class: 'copy-note', 'aria-live': 'polite' }, 'Copies every bench, build, link, note, the log, the data file, and a reply form with simple rules.')
+  const packOpts = {
+    repoUrl: REPO_URL,
+    liveUrl: LIVE_URL,
+    now: new Date().toISOString(),
+  }
+  const fullSize = packSizeWords(generateWorkshopPack(data, packOpts).length)
+  const shortSize = packSizeWords(generateShortWorkshopPack(data, packOpts).length)
+  const copyNote = h('p', { class: 'copy-note', 'aria-live': 'polite' }, 'Both packs work with a reply pasted below. The short pack is made for small phone clipboards.')
   const copyButton = h(
     'button',
-    { class: 'btn btn-primary btn-big btn-wide', id: 'copy-pack-btn', type: 'button', onclick: () => copyWorkshopPack(copyNote) },
+    { class: 'btn btn-primary btn-big btn-wide', id: 'copy-pack-btn', type: 'button', onclick: () => copyWorkshopPack('full', copyNote) },
     iconEl('copy'),
     'Copy workshop pack',
   ) as HTMLButtonElement
+  const shortCopyButton = h(
+    'button',
+    { class: 'btn btn-secondary btn-big btn-wide', id: 'copy-short-pack-btn', type: 'button', onclick: () => copyWorkshopPack('short', copyNote) },
+    iconEl('copy'),
+    'Copy short pack',
+  ) as HTMLButtonElement
+  const packSizes = h(
+    'div',
+    { class: 'pack-copy-options' },
+    h(
+      'div',
+      { class: 'pack-copy-option' },
+      copyButton,
+      h('p', { class: 'pack-size', id: 'full-pack-size' }, iconEl('info'), `Full pack: ${fullSize}. Has every bench, build, note, log line, and the full data file.`),
+    ),
+    h(
+      'div',
+      { class: 'pack-copy-option' },
+      shortCopyButton,
+      h('p', { class: 'pack-size', id: 'short-pack-size' }, iconEl('info'), `Short pack: ${shortSize}. Has the rules, benches, and a short entry for each build.`),
+    ),
+  )
 
   const replyError = h('div', { class: 'form-error', id: 'reply-error', role: 'alert', hidden: true }) as HTMLElement
   const replyPreview = h('div', { class: 'reply-preview', id: 'reply-preview' })
@@ -2387,8 +2420,8 @@ function packPage(data: Workshop): HTMLElement {
         { class: 'panel pack-panel' },
         h('div', { class: 'pack-step' }, h('span', { class: 'form-step' }, '01'), h('span', { class: 'eyebrow' }, 'Take it out')),
         h('h2', {}, 'Copy the workshop'),
-        h('p', {}, 'The pack has every bench, build, part link, note, and log line in plain text. It also has the full data file and a reply form with simple rules for the AI.'),
-        copyButton,
+        h('p', {}, 'Use the short pack on a phone, where a long paste can cut off. Use the full pack when the AI needs the whole data file.'),
+        packSizes,
         copyNote,
         h('ul', { class: 'check-list' }, h('li', {}, iconEl('check'), 'Read it yourself, or give it to any AI.'), h('li', {}, iconEl('check'), 'No token is needed to copy.')),
       ),

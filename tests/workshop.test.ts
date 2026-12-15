@@ -19,7 +19,7 @@ import {
   updateBuild,
   versionChains,
 } from '../src/shared/model'
-import { generateWorkshopPack, previewReply, REPLY_END, REPLY_START } from '../src/shared/pack'
+import { generateShortWorkshopPack, generateWorkshopPack, packSizeWords, previewReply, REPLY_END, REPLY_START } from '../src/shared/pack'
 import { rebaseChanges } from '../src/shared/merge'
 import { renderWorkshopMarkdown } from '../src/shared/markdown'
 import type { BuildDraft, SourceDraft, Workshop } from '../src/shared/types'
@@ -341,6 +341,53 @@ describe('workshop pack and paste reply', () => {
     const end = pack.indexOf('=== END FULL WORKSHOP DATA ===')
     const data = JSON.parse(pack.slice(start + '=== FULL WORKSHOP DATA (workshop.json) ==='.length, end).trim())
     expect(data.builds).toHaveLength(w.builds.length)
+  })
+
+  test('the short pack keeps rules, benches and short build entries, with no full data or log', () => {
+    const { w } = hammerChain()
+    const fixed = updateBuild(
+      w,
+      'bld_2lb_hammer',
+      {
+        tools: 'Gemini image tool for the picture\nBuild code from bld_plain_1lb_hammer',
+        codeName: 'hammer.js',
+        code: 'const a = 1\n'.repeat(200),
+        description: 'A short description of the two pound hammer.',
+      },
+      { editor: 'Mike' },
+      { now: stamp(9) },
+    ).workshop
+    const opts = { repoUrl: 'https://github.com/michaellearns30-ship-it/workshop', liveUrl: 'https://michaellearns30-ship-it.github.io/workshop/', now: stamp(31) }
+    const short = generateShortWorkshopPack(fixed, opts)
+    const full = generateWorkshopPack(fixed, opts)
+    expect(short).toContain('THE WORKSHOP — SHORT PACK')
+    expect(short).toContain('Write down every tool you used to make this build: its name, who made it, and where it came from. If you used code or a part from another build, name that build and its id. Never hide a tool.')
+    expect(short).toContain('HOW TO REPLY')
+    expect(short).toContain('[blacksmith] Blacksmith:')
+    expect(short).toContain('[bld_2lb_hammer] 2 lb hammer')
+    expect(short).toContain('bench: blacksmith (Blacksmith) | madeBy: AI Two')
+    expect(short).toContain('builtOn: [bld_plain_1lb_hammer] Plain 1 lb hammer')
+    expect(short).toContain('tools: Gemini image tool for the picture / Build code from bld_plain_1lb_hammer')
+    expect(short).toContain('codeName: hammer.js')
+    expect(short).toContain('description: A short description of the two pound hammer.')
+    expect(short).toContain('code cut for length, full code on the live page')
+    expect(short).toContain(REPLY_START)
+    expect(short.endsWith(REPLY_END)).toBe(true)
+    expect(short).not.toContain('=== FULL WORKSHOP DATA')
+    expect(short).not.toContain('ACTIVITY LOG')
+    // Short code stays whole.
+    const small = addBuild(seed(), draft({ roleId: 'code-expert', title: 'Small script', author: 'AI Code', code: 'print(1)', codeName: 'small.py' }), { now: stamp(10), id: 'bld_small' }).workshop
+    const shortSmall = generateShortWorkshopPack(small, opts)
+    expect(shortSmall).toContain('  code:\nprint(1)\n  end code')
+    expect(shortSmall).not.toContain('code cut for length')
+    expect(short.length).toBeLessThan(full.length)
+  })
+
+  test('pack sizes use plain words', () => {
+    expect(packSizeWords(320)).toBe('320 characters')
+    expect(packSizeWords(1)).toBe('1 character')
+    expect(packSizeWords(6040)).toBe('about 6,000 characters')
+    expect(packSizeWords(16348)).toBe('about 16,300 characters')
   })
 
   test('a reply merges new benches, builds, fixes and notes with automatic links and log lines', () => {

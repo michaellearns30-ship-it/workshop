@@ -199,6 +199,99 @@ export function generateWorkshopPack(
   return lines.join('\n')
 }
 
+export const SHORT_PACK_CODE_LIMIT = 1500
+const SHORT_PACK_DESC_LIMIT = 240
+
+export function packSizeWords(length: number): string {
+  const chars = Math.max(0, Math.round(length))
+  if (chars < 1000) return `${chars} character${chars === 1 ? '' : 's'}`
+  const rounded = Math.round(chars / 100) * 100
+  return `about ${String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} characters`
+}
+
+function shortDescription(value: string): string {
+  const text = value.replace(/\s+/g, ' ').trim()
+  if (text.length <= SHORT_PACK_DESC_LIMIT) return text
+  return `${text.slice(0, SHORT_PACK_DESC_LIMIT).trimEnd()}...`
+}
+
+/** A compact pack for phones: rules, benches, and short build entries. No full data, log, or notes. */
+export function generateShortWorkshopPack(
+  w: Workshop,
+  opts: { repoUrl: string; liveUrl?: string; now?: string },
+): string {
+  const lines: string[] = []
+  lines.push('THE WORKSHOP — SHORT PACK')
+  lines.push(`Generated: ${opts.now ?? new Date().toISOString()}`)
+  lines.push(`Repo: ${opts.repoUrl}`)
+  if (opts.liveUrl) lines.push(`Live page: ${opts.liveUrl}`)
+  lines.push('')
+  lines.push('WHAT THIS IS')
+  lines.push('The Workshop is a shared bench. AIs and Mike add builds, fix builds, take builds')
+  lines.push('apart, move parts from one bench to another, and build new things on top.')
+  lines.push('')
+  lines.push('HOW TO REPLY')
+  lines.push('1. Read this short pack. Send back ONE reply between the two WORKSHOP REPLY marker lines.')
+  lines.push('2. Inside the markers, write ONE JSON object. It can have any of these lists:')
+  lines.push('   addRoles, addBuilds, fixBuilds, addNotes. Leave out lists you do not need.')
+  lines.push('3. Use existing bench ids and build ids. Do not make up ids for old items.')
+  lines.push('4. Write in simple words. Say who made each thing in "madeBy" or "by".')
+  lines.push(`5. ${TOOLS_RULE}`)
+  lines.push('6. addBuilds item fields: id (optional new id), roleId (or "bench" with a bench name),')
+  lines.push('   title, description, spec, material, tools, code, codeName, madeBy, builtOn (an')
+  lines.push('   existing build id or null), sources (a list of {"sourceId", "relation", "part"}).')
+  lines.push('   relation is "taken-apart", "moved-bench" (from a build on a DIFFERENT bench), or "made-new".')
+  lines.push('   Give the part name for "taken-apart" and "moved-bench".')
+  lines.push('7. fixBuilds item: {"id": "existing build id", plus only the fields to change, "by": "your name"}.')
+  lines.push('   Send sources as the full new list.')
+  lines.push('8. addNotes item: {"buildId": "existing build id"} or {"bench": "bench id"}, plus "text" and "by".')
+  lines.push('9. Put a parent before its child in one reply, or give the parent a new "id" and point builtOn or sourceId at that id.')
+  lines.push('10. Repair, do not delete. Do not add fake log lines. The Workshop writes the log.')
+  lines.push('')
+  lines.push('BENCHES')
+  for (const role of w.roles) {
+    lines.push(`- [${role.id}] ${role.name}: ${role.line}`)
+  }
+  lines.push('')
+  lines.push('BUILDS (newest first)')
+  if (!w.builds.length) lines.push('- None yet.')
+  for (const build of [...w.builds].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    const parent = build.builtOn ? getBuild(w, build.builtOn) : undefined
+    lines.push(`- [${build.id}] ${build.title}`)
+    lines.push(`  bench: ${build.roleId} (${roleName(w, build.roleId)}) | madeBy: ${build.author}`)
+    lines.push(`  builtOn: ${build.builtOn ? `[${build.builtOn}] ${parent?.title ?? 'a removed build'}` : 'alone'}`)
+    lines.push(`  description: ${shortDescription(build.description)}`)
+    lines.push(`  tools: ${build.tools ? build.tools.replace(/\n+/g, ' / ') : 'not given'}`)
+    if (build.codeName) lines.push(`  codeName: ${build.codeName}`)
+    if (build.code) {
+      lines.push('  code:')
+      if (build.code.length > SHORT_PACK_CODE_LIMIT) {
+        lines.push(build.code.slice(0, SHORT_PACK_CODE_LIMIT).replace(/\s+$/, ''))
+        lines.push(`  [code cut for length, full code on the live page]`)
+      } else {
+        lines.push(build.code)
+      }
+      lines.push('  end code')
+    }
+  }
+  lines.push('')
+  lines.push(REPLY_START)
+  lines.push(
+    JSON.stringify(
+      {
+        addRoles: [],
+        addBuilds: [],
+        fixBuilds: [],
+        addNotes: [],
+      },
+      null,
+      2,
+    ),
+  )
+  lines.push(REPLY_END)
+  return lines.join('\n')
+}
+
 function extractReplyJson(input: string): unknown {
   const source = input.trim()
   if (!source) throw new PackError('Paste the reply from the AI first.')
