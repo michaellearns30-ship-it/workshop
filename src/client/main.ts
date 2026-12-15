@@ -53,6 +53,7 @@ import {
   tokenHint,
   verifyToken,
 } from './github'
+import { commitLedger } from './supabase'
 import { ICONS } from './icons'
 
 // ---------------------------------------------------------------------------
@@ -218,8 +219,11 @@ type Route =
 interface AppState {
   data: Workshop | null
   base: Workshop | null
-  source: 'github' | 'copy' | null
+  source: 'github' | 'copy' | 'supabase' | null
   fallbackReason: string | null
+  ledgerVersion: number | null
+  ledgerError: string | null
+  saveStatus: string | null
   loading: boolean
   loadError: string | null
   route: Route
@@ -265,6 +269,9 @@ const state: AppState = {
   base: null,
   source: null,
   fallbackReason: null,
+  ledgerVersion: null,
+  ledgerError: null,
+  saveStatus: null,
   loading: true,
   loadError: null,
   route: parseRoute(),
@@ -392,6 +399,42 @@ function handleSaveError(box: HTMLElement, error: unknown, tokenCallback?: () =>
 function rememberSavedAuthor(name: string) {
   const clean = cleanLine(name)
   if (clean) rememberAuthor(clean)
+}
+
+function usesSharedStore(): boolean {
+  return state.ledgerVersion !== null
+}
+
+interface SaveOutcome {
+  workshop: Workshop
+  replayed: boolean
+  via: 'shared' | 'github'
+}
+
+async function saveWorkshopChange(base: Workshop, next: Workshop, message: string): Promise<SaveOutcome> {
+  if (usesSharedStore()) {
+    const saved = await commitLedger(base, next, state.ledgerVersion!, message)
+    state.ledgerVersion = saved.version
+    return { workshop: saved.workshop, replayed: saved.replayed, via: 'shared' }
+  }
+  const token = getSavedToken()
+  if (!token) throw new Error('Add a GitHub token first. Open token setup to do it once.')
+  const saved = await commitWorkshop(base, next, message, token)
+  return { workshop: saved.workshop, replayed: false, via: 'github' }
+}
+
+function recordSave(outcome: SaveOutcome) {
+  state.data = outcome.workshop
+  state.base = outcome.workshop
+  state.source = outcome.via === 'shared' ? 'supabase' : 'github'
+  state.fallbackReason = null
+  state.ledgerError = null
+  state.saveStatus =
+    outcome.via === 'shared'
+      ? outcome.replayed
+        ? 'Someone else saved first, your change was replayed'
+        : 'Saved to the shared workshop'
+      : 'Saved to GitHub'
 }
 
 // ---------------------------------------------------------------------------
@@ -640,18 +683,14 @@ function openAddBenchModal(preset?: { name: string; line: string; author: string
       handleSaveError(errorBox, error)
       return
     }
-    const token = getSavedToken()
-    if (!token) {
+    if (!usesSharedStore() && !getSavedToken()) {
       showTokenNeeded(errorBox, tokenCallback)
       return
     }
     setBusy(submitButton, true, 'Adding bench...')
     try {
-      const saved = await commitWorkshop(state.base!, result.workshop, `Add bench ${result.role.name}`, token)
-      state.data = saved.workshop
-      state.base = saved.workshop
-      state.source = 'github'
-      state.fallbackReason = null
+      const saved = await saveWorkshopChange(state.base!, result.workshop, `Add bench ${result.role.name}`)
+      recordSave(saved)
       rememberSavedAuthor(draft.author)
       closeModal()
       showToast(`Bench added: ${result.role.name}`, 'ok')
@@ -716,18 +755,14 @@ function openDeleteModal(buildId: string) {
       handleSaveError(errorBox, error)
       return
     }
-    const token = getSavedToken()
-    if (!token) {
+    if (!usesSharedStore() && !getSavedToken()) {
       showTokenNeeded(errorBox, tokenCallback)
       return
     }
     setBusy(deleteButton, true, 'Deleting...')
     try {
-      const saved = await commitWorkshop(state.base!, result.workshop, `Remove ${result.removed.title}`, token)
-      state.data = saved.workshop
-      state.base = saved.workshop
-      state.source = 'github'
-      state.fallbackReason = null
+      const saved = await saveWorkshopChange(state.base!, result.workshop, `Remove ${result.removed.title}`)
+      recordSave(saved)
       rememberSavedAuthor(actor)
       closeModal()
       showToast('Build removed from the workshop.', 'ok')
@@ -868,18 +903,20 @@ function header(): HTMLElement {
                 class: 'icon-btn',
                 id: 'refresh-btn',
                 type: 'button',
-                'aria-label': 'Refresh from GitHub',
-                title: 'Refresh from GitHub',
+                'aria-label': usesSharedStore() ? 'Refresh from the shared workshop' : 'Refresh from GitHub',
+                title: usesSharedStore() ? 'Refresh from the shared workshop' : 'Refresh from GitHub',
                 onclick: () => refreshData(true),
               },
               iconEl('refresh'),
             ),
-        h('button', {
-          class: 'token-chip',
-          id: 'token-btn',
-          type: 'button',
-          onclick: () => openTokenModal(),
-        }),
+        usesSharedStore()
+          ? null
+          : h('button', {
+              class: 'token-chip',
+              id: 'token-btn',
+              type: 'button',
+              onclick: () => openTokenModal(),
+            }),
       ),
     ),
   )
@@ -906,7 +943,9 @@ function footer(data: Workshop): HTMLElement {
         { class: 'footer-note' },
         state.source === 'copy'
           ? 'Showing the saved copy right now. Changes still save to GitHub when you have a token and a connection.'
-          : `Shared ledger: workshop.json on GitHub. Last changed ${formatDateTime(data.updatedAt)}.`,
+          : state.source === 'supabase'
+            ? `Shared workshop. Last changed ${formatDateTime(data.updatedAt)}. No token is needed to save.`
+            : `Shared ledger: workshop.json on GitHub. Last changed ${formatDateTime(data.updatedAt)}.`,
       ),
     ),
   )
@@ -1112,18 +1151,14 @@ function notesPanel(
       handleSaveError(errorBox, error)
       return
     }
-    const token = getSavedToken()
-    if (!token) {
+    if (!usesSharedStore() && !getSavedToken()) {
       showTokenNeeded(errorBox)
       return
     }
     setBusy(submit, true, 'Adding note...')
     try {
-      const saved = await commitWorkshop(state.base!, result.workshop, `Add note by ${cleanLine(author)}`, token)
-      state.data = saved.workshop
-      state.base = saved.workshop
-      state.source = 'github'
-      state.fallbackReason = null
+      const saved = await saveWorkshopChange(state.base!, result.workshop, `Add note by ${cleanLine(author)}`)
+      recordSave(saved)
       rememberSavedAuthor(author)
       showToast('Note added to the shared ledger.', 'ok')
       renderApp()
@@ -1152,7 +1187,7 @@ function loadingPage(): HTMLElement {
   return h(
     'main',
     { id: 'main', class: 'page loading-page' },
-    h('div', { class: 'loading-box' }, h('span', { class: 'loading-mark', html: ICONS.anvil }), h('p', { class: 'eyebrow' }, 'Opening the workshop'), h('p', { class: 'loading-text' }, 'Reading workshop.json from GitHub...')),
+    h('div', { class: 'loading-box' }, h('span', { class: 'loading-mark', html: ICONS.anvil }), h('p', { class: 'eyebrow' }, 'Opening the workshop'), h('p', { class: 'loading-text' }, 'Reading the shared workshop...')),
   )
 }
 
@@ -2098,18 +2133,14 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
       handleSaveError(errorBox, error)
       return
     }
-    const token = getSavedToken()
-    if (!token) {
+    if (!usesSharedStore() && !getSavedToken()) {
       showTokenNeeded(errorBox)
       return
     }
     setBusy(submitButton, true, isAdd ? 'Saving build...' : 'Saving changes...')
     try {
-      const saved = await commitWorkshop(state.base!, result.workshop, message, token)
-      state.data = saved.workshop
-      state.base = saved.workshop
-      state.source = 'github'
-      state.fallbackReason = null
+      const saved = await saveWorkshopChange(state.base!, result.workshop, message)
+      recordSave(saved)
       rememberSavedAuthor(draft.author)
       showToast(isAdd ? 'Build saved to the shared ledger.' : 'Build fixed and saved.', 'ok')
       navigate(`#/build/${encodeURIComponent(result.build.id)}`)
@@ -2219,7 +2250,13 @@ function packPage(data: Workshop): HTMLElement {
           'div',
           {},
           h('strong', {}, `Merged ${reportCount(state.packSuccess)} change${reportCount(state.packSuccess) === 1 ? '' : 's'} into the workshop.`),
-          h('p', {}, 'The live page now reads the new workshop.json. The Markdown files in the repo update by themselves in about a minute.'),
+          h(
+            'p',
+            {},
+            usesSharedStore()
+              ? 'Your change is saved in the shared workshop. Every visitor sees it on their next load.'
+              : 'The live page now reads the new workshop.json. The Markdown files in the repo update by themselves in about a minute.',
+          ),
         ),
       )
     : null
@@ -2295,21 +2332,17 @@ function packPage(data: Workshop): HTMLElement {
         setError(replyError, 'Check the reply again before merging.')
         return
       }
-      const token = getSavedToken()
-      if (!token) {
+      if (!usesSharedStore() && !getSavedToken()) {
         showTokenNeeded(mergeError)
         mergeError.scrollIntoView({ block: 'nearest' })
         return
       }
-      setBusy(mergeButton, true, 'Merging into the shared ledger...')
+      setBusy(mergeButton, true, 'Merging into the shared workshop...')
       try {
         const reportNow = pending.report
         const summary = `${reportNow.buildsAdded.length} added, ${reportNow.buildsFixed.length} fixed`
-        const saved = await commitWorkshop(state.base!, pending.next, `Merge workshop reply (${summary})`, token)
-        state.data = saved.workshop
-        state.base = saved.workshop
-        state.source = 'github'
-        state.fallbackReason = null
+        const saved = await saveWorkshopChange(state.base!, pending.next, `Merge workshop reply (${summary})`)
+        recordSave(saved)
         state.packSuccess = reportNow
         state.pendingReply = null
         showToast('Reply merged into the workshop.', 'ok')
@@ -2324,7 +2357,13 @@ function packPage(data: Workshop): HTMLElement {
     card.append(
       mergeError,
       h('div', { class: 'form-actions' }, mergeButton),
-      h('p', { class: 'field-hint' }, 'This commits workshop.json to GitHub. If someone else changed the workshop, your changes are replayed on top of theirs.'),
+      h(
+        'p',
+        { class: 'field-hint' },
+        usesSharedStore()
+          ? 'This saves to the shared workshop. If someone else saved first, your change is replayed on top of theirs. No token is needed.'
+          : 'This commits workshop.json to GitHub. If someone else changed the workshop, your changes are replayed on top of theirs.',
+      ),
     )
     replyPreview.append(card)
   }
@@ -2431,34 +2470,37 @@ function packPage(data: Workshop): HTMLElement {
         h('div', { class: 'pack-step' }, h('span', { class: 'form-step' }, '02'), h('span', { class: 'eyebrow' }, 'Bring it back')),
         h('h2', {}, 'Paste a reply'),
         h('p', {}, 'Paste the AI’s reply. It can add a bench, add builds, fix builds, or add notes. You will see every change before it is saved.'),
+        usesSharedStore() ? h('p', { class: 'field-hint', id: 'pack-shared-note' }, 'Saving uses the shared workshop. No token is needed.') : null,
         h('div', { class: 'field' }, h('label', { for: 'reply-text' }, 'Reply from an AI'), replyInput),
         replyError,
         checkButton,
         replyPreview,
       ),
     ),
-    h(
-      'section',
-      { class: 'panel pack-token-panel' },
-      h('span', { class: 'pack-token-icon' }, iconEl('key')),
-      h(
-        'div',
-        { class: 'pack-token-copy' },
-        h('h2', {}, 'Saving needs a GitHub token'),
-        h('p', {}, 'You can read, copy, and check a reply without a token. To add a build, add a bench, or merge a reply, this browser needs a fine-grained token with Contents read and write for this one repository. It stays in this browser only.'),
-        h('p', { class: 'token-current' }, tokenStatus),
-      ),
-      h(
-        'button',
-        {
-          class: 'btn btn-secondary',
-          type: 'button',
-          onclick: () => openTokenModal({ onSaved: updateTokenStatus }),
-        },
-        iconEl('key'),
-        'Open token setup',
-      ),
-    ),
+    usesSharedStore()
+      ? null
+      : h(
+          'section',
+          { class: 'panel pack-token-panel' },
+          h('span', { class: 'pack-token-icon' }, iconEl('key')),
+          h(
+            'div',
+            { class: 'pack-token-copy' },
+            h('h2', {}, 'Saving needs a GitHub token'),
+            h('p', {}, 'You can read, copy, and check a reply without a token. To add a build, add a bench, or merge a reply, this browser needs a fine-grained token with Contents read and write for this one repository. It stays in this browser only.'),
+            h('p', { class: 'token-current' }, tokenStatus),
+          ),
+          h(
+            'button',
+            {
+              class: 'btn btn-secondary',
+              type: 'button',
+              onclick: () => openTokenModal({ onSaved: updateTokenStatus }),
+            },
+            iconEl('key'),
+            'Open token setup',
+          ),
+        ),
     h(
       'details',
       { class: 'panel example-panel' },
@@ -2497,6 +2539,21 @@ function pageForRoute(route: Route, data: Workshop): HTMLElement {
 
 function renderApp() {
   const nodes: HTMLElement[] = [header()]
+  if (state.ledgerError) {
+    nodes.push(
+      h(
+        'p',
+        { class: 'copy-warning', role: 'alert', id: 'ledger-warning' },
+        iconEl('warning'),
+        `Shared saving is not ready: ${state.ledgerError} You are seeing the GitHub copy. Saving needs a GitHub token until the shared store is back.`,
+      ),
+    )
+  }
+  if (state.saveStatus) {
+    nodes.push(
+      h('p', { class: 'save-status', id: 'save-status', role: 'status' }, iconEl('check'), h('span', {}, state.saveStatus)),
+    )
+  }
   if (state.loading && !state.data) {
     nodes.push(loadingPage())
   } else if (state.loadError && !state.data) {
@@ -2525,12 +2582,14 @@ async function refreshData(manual = false) {
     state.base = loaded.workshop
     state.source = loaded.source
     state.fallbackReason = loaded.fallbackReason
+    state.ledgerVersion = loaded.ledgerVersion
+    state.ledgerError = loaded.ledgerError
     state.loadError = null
     state.loading = false
     state.lastAutoRefresh = Date.now()
     if (manual) {
       renderApp()
-      showToast('Workshop refreshed from GitHub.', 'ok')
+      showToast(usesSharedStore() ? 'Workshop refreshed from the shared store.' : 'Workshop refreshed from GitHub.', 'ok')
     } else if (changed && !isFormRoute() && state.route.name !== 'pack' && !modalRoot.childElementCount) {
       renderApp()
     }
@@ -2564,6 +2623,8 @@ async function boot() {
     state.base = loaded.workshop
     state.source = loaded.source
     state.fallbackReason = loaded.fallbackReason
+    state.ledgerVersion = loaded.ledgerVersion
+    state.ledgerError = loaded.ledgerError
     state.loading = false
     state.loadError = null
     state.lastAutoRefresh = Date.now()

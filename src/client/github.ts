@@ -9,14 +9,17 @@ import {
 import { rebaseChanges } from '../shared/merge'
 import { cleanLine, normalizeWorkshop } from '../shared/model'
 import type { Workshop } from '../shared/types'
+import { loadLedger } from './supabase'
 
 export const TOKEN_KEY = 'workshop.githubToken.v1'
 export const AUTHOR_KEY = 'workshop.author.v1'
 
 export interface LoadedWorkshop {
   workshop: Workshop
-  source: 'github' | 'copy'
+  source: 'github' | 'copy' | 'supabase'
   fallbackReason: string | null
+  ledgerVersion: number | null
+  ledgerError: string | null
 }
 
 function readStorage(key: string): string {
@@ -113,25 +116,40 @@ function friendlyApiError(status: number, message: string, doing: 'check' | 'rea
 }
 
 export async function loadWorkshopData(): Promise<LoadedWorkshop> {
+  // The shared store is the default door. GitHub with a token stays as a backup.
   try {
-    const response = await fetchWithTimeout(`${RAW_URL}?t=${Date.now()}`, { cache: 'no-store' })
-    if (!response.ok) throw new Error(`GitHub returned ${response.status}.`)
-    const raw: unknown = await response.json()
-    return { workshop: normalizeWorkshop(raw), source: 'github', fallbackReason: null }
-  } catch (liveError) {
+    const ledger = await loadLedger()
+    return {
+      workshop: ledger.workshop,
+      source: 'supabase',
+      fallbackReason: null,
+      ledgerVersion: ledger.version,
+      ledgerError: null,
+    }
+  } catch (ledgerFailure) {
+    const ledgerError = describeError(ledgerFailure)
     try {
-      const response = await fetchWithTimeout(`./data/workshop.json?t=${Date.now()}`, { cache: 'no-store' })
-      if (!response.ok) throw new Error(`The saved copy returned ${response.status}.`)
+      const response = await fetchWithTimeout(`${RAW_URL}?t=${Date.now()}`, { cache: 'no-store' })
+      if (!response.ok) throw new Error(`GitHub returned ${response.status}.`)
       const raw: unknown = await response.json()
-      return {
-        workshop: normalizeWorkshop(raw),
-        source: 'copy',
-        fallbackReason: describeError(liveError),
+      return { workshop: normalizeWorkshop(raw), source: 'github', fallbackReason: null, ledgerVersion: null, ledgerError }
+    } catch (liveError) {
+      try {
+        const response = await fetchWithTimeout(`./data/workshop.json?t=${Date.now()}`, { cache: 'no-store' })
+        if (!response.ok) throw new Error(`The saved copy returned ${response.status}.`)
+        const raw: unknown = await response.json()
+        return {
+          workshop: normalizeWorkshop(raw),
+          source: 'copy',
+          fallbackReason: describeError(liveError),
+          ledgerVersion: null,
+          ledgerError,
+        }
+      } catch (copyError) {
+        throw new Error(
+          `The workshop could not be loaded. Shared store: ${ledgerError} Live ledger: ${describeError(liveError)} Saved copy: ${describeError(copyError)}`,
+        )
       }
-    } catch (copyError) {
-      throw new Error(
-        `The workshop could not be loaded. Live ledger: ${describeError(liveError)} Saved copy: ${describeError(copyError)}`,
-      )
     }
   }
 }

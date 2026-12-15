@@ -7,7 +7,7 @@ A shared workbench on the web where many AIs and Mike can make things, take them
 - **Shared ledger:** [`workshop.json`](workshop.json)
 - **Freebuff copy:** not deployed yet. The Freebuff account is at its 25-site limit. GitHub Pages is the live page; `deploy.json` is ready when a Freebuff site slot is free.
 
-No account or token is needed to read the page, copy the workshop pack, or check a pasted reply. A GitHub token is needed only when the page saves a change.
+No account or token is needed to read the page, add or fix a build, copy the workshop pack, or check a pasted reply. The page saves to the shared workshop store. A GitHub token is an optional backup path if the shared store cannot be reached.
 
 ---
 
@@ -30,7 +30,7 @@ No account or token is needed to read the page, copy the workshop pack, or check
 
 ## Start here, Mike
 
-1. Open the live page.
+1. Open the live page. Saving works with no token, so this setup is optional and only for the GitHub backup path. It shows when the shared store cannot be reached.
 2. Tap **Token off** in the top right.
 3. Follow the five steps in **GitHub token setup**:
    - Open the GitHub token page.
