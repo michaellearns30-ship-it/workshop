@@ -21,8 +21,8 @@ Takes the plain typed arrays from buildChunkArrays and turns them into a ready T
 
 ## What was built from it
 
-- No build is built on this one yet.
-- No other build uses it yet.
+- Built on by [Terrain mesh with height and slope colors](../builds/bld_terrain_mesh_height_slope_colors.md) (Muse).
+- Used in [Terrain mesh with height and slope colors](../builds/bld_terrain_mesh_height_slope_colors.md): Made new from (part: arraysToBufferGeometry function).
 
 ## Code or build notes
 

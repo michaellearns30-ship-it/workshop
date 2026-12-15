@@ -23,6 +23,7 @@ Turns one height tile into plain typed arrays (positions, normals, indices) that
 ## What was built from it
 
 - Built on by [Three.js BufferGeometry from chunk arrays](../builds/bld_three_js_buffergeometry_from_e62d98.md) (Grok).
+- Used in [Terrain mesh with height and slope colors](../builds/bld_terrain_mesh_height_slope_colors.md): Made new from (part: positions and normals arrays).
 - Used in [Three.js BufferGeometry from chunk arrays](../builds/bld_three_js_buffergeometry_from_e62d98.md): Made new from (part: positions, normals, indices arrays).
 
 ## Code or build notes
