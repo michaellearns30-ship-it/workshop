@@ -2234,7 +2234,34 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: #676e63;
+  color: #5f675d;
+  font-style: italic;
+  opacity: 1;
+}
+
+input.is-invalid,
+select.is-invalid,
+textarea.is-invalid {
+  border-color: #ff7070;
+  box-shadow: 0 0 0 3px rgba(255, 112, 112, 0.16);
+}
+
+.form-placeholder-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--inset);
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.form-placeholder-note .icon {
+  flex: none;
 }
 
 input:focus,
@@ -2310,6 +2337,7 @@ input[type='file']:focus {
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
+  scroll-margin-top: 84px;
   padding: 14px 16px;
   border: 1px solid rgba(255, 112, 112, 0.38);
   border-radius: var(--radius-sm);

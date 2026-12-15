@@ -69,8 +69,9 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...
     else if (key === 'text') el.textContent = String(value)
     else if (key === 'html') el.innerHTML = String(value)
     else if (key === 'value') (el as any).value = String(value)
-    else if (['checked', 'selected', 'disabled', 'required', 'readOnly', 'hidden', 'multiple', 'novalidate', 'open'].includes(key)) {
-      ;(el as any)[key] = Boolean(value)
+    else if (['checked', 'selected', 'disabled', 'required', 'readonly', 'novalidate', 'hidden', 'multiple', 'open'].includes(key)) {
+      if (key === 'readonly' || key === 'novalidate') el.setAttribute(key, '')
+      else (el as any)[key] = Boolean(value)
     } else if (key === 'dataset') Object.assign((el as HTMLElement).dataset, value)
     else if (key.startsWith('on') && typeof value === 'function') el.addEventListener(key.slice(2).toLowerCase(), value)
     else el.setAttribute(key, value === true ? '' : String(value))
@@ -1752,10 +1753,12 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
   const titleInput = h('input', {
     id: 'f-title',
     name: 'title',
+    type: 'text',
     required: true,
     maxlength: 100,
     autocomplete: 'off',
-    placeholder: 'Plain 2 lb hammer',
+    enterkeyhint: 'next',
+    placeholder: 'Example: Plain 2 lb hammer',
     value: build?.title ?? '',
   }) as HTMLInputElement
   const descInput = h('textarea', {
@@ -1763,23 +1766,27 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
     name: 'description',
     required: true,
     rows: 4,
-    placeholder: 'What is it? What does it do? Use plain words.',
+    placeholder: 'Example: A heavier hammer with a steel head and a wood handle.',
+    value: build?.description ?? '',
   }) as HTMLTextAreaElement
-  descInput.value = build?.description ?? ''
   const specInput = h('input', {
     id: 'f-spec',
     name: 'spec',
+    type: 'text',
     maxlength: 120,
     autocomplete: 'off',
-    placeholder: '2 lb head, 14 in handle',
+    enterkeyhint: 'next',
+    placeholder: 'Example: 2 lb head, 14 in handle',
     value: build?.spec ?? '',
   }) as HTMLInputElement
   const materialInput = h('input', {
     id: 'f-material',
     name: 'material',
+    type: 'text',
     maxlength: 160,
     autocomplete: 'off',
-    placeholder: 'Steel head, hickory handle',
+    enterkeyhint: 'next',
+    placeholder: 'Example: Steel head, hickory handle',
     value: build?.material ?? '',
   }) as HTMLInputElement
 
@@ -1808,9 +1815,11 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
 
     const partInput = h('input', {
       class: 'source-part',
+      type: 'text',
       maxlength: 60,
       autocomplete: 'off',
-      placeholder: 'frame, spring, valve...',
+      enterkeyhint: 'next',
+      placeholder: 'Example: frame, spring, valve',
       'aria-label': 'Part used',
       value: initial?.part ?? '',
     }) as HTMLInputElement
@@ -1908,18 +1917,40 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
   const codeNameInput = h('input', {
     id: 'f-codename',
     name: 'codeName',
+    type: 'text',
     maxlength: 80,
     autocomplete: 'off',
-    placeholder: 'simulator.js, hammer-hit-spec.txt ...',
+    enterkeyhint: 'done',
+    placeholder: 'Example: simulator.js',
     value: build?.codeName ?? '',
   }) as HTMLInputElement
 
   const errorBox = h('div', { class: 'form-error', role: 'alert', hidden: true }) as HTMLElement
   const submitButton = h('button', { class: 'btn btn-primary btn-big', type: 'submit' }, iconEl(isAdd ? 'plus' : 'check'), isAdd ? 'Save build' : 'Save changes') as HTMLButtonElement
+  const requiredControls: { label: string; control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement }[] = [
+    { label: 'Bench', control: benchSelect },
+    { label: isAdd ? 'Made by' : 'Fixed by', control: actorInput },
+    { label: 'Title', control: titleInput },
+    { label: 'What it is', control: descInput },
+  ]
+  for (const item of requiredControls) {
+    const clearInvalid = () => {
+      item.control.classList.remove('is-invalid')
+      item.control.removeAttribute('aria-invalid')
+    }
+    item.control.addEventListener('input', clearInvalid)
+    item.control.addEventListener('change', clearInvalid)
+  }
   const form = h(
     'form',
-    { class: 'build-form', id: 'build-form' },
+    { class: 'build-form', id: 'build-form', novalidate: true },
     errorBox,
+    h(
+      'p',
+      { class: 'form-placeholder-note' },
+      iconEl('info'),
+      h('span', {}, 'Grey italic text in a box is only an example. It is not saved.'),
+    ),
     h(
       'section',
       { class: 'form-panel panel' },
@@ -1959,9 +1990,36 @@ function buildFormPage(data: Workshop, mode: 'add' | 'edit', build?: Build): HTM
     ),
   )
 
+  // Stop the phone keyboard Go/Enter key from sending the form. Only the Save button saves.
+  form.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return
+    const target = event.target
+    if (!(target instanceof HTMLElement)) return
+    if (target instanceof HTMLTextAreaElement || target instanceof HTMLButtonElement) return
+    if (target instanceof HTMLInputElement && !['text', 'search', 'email', 'url', 'tel', 'number'].includes(target.type)) return
+    event.preventDefault()
+  })
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
     clearError(errorBox)
+    const missing = requiredControls.filter((item) => !item.control.value.trim())
+    if (missing.length) {
+      for (const item of missing) {
+        item.control.classList.add('is-invalid')
+        item.control.setAttribute('aria-invalid', 'true')
+      }
+      const labels = missing.map((item) => item.label)
+      const labelList = labels.length === 1 ? labels[0] : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+      setError(errorBox, `Nothing was saved. Fill in these boxes first: ${labelList}.`)
+      try {
+        errorBox.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      } catch {
+        // Older browsers: no smooth scroll. The message is still shown.
+      }
+      missing[0].control.focus({ preventScroll: true })
+      return
+    }
     const rows = Array.from(sourceRows.querySelectorAll<HTMLElement>('.source-row'))
     const sources: SourceDraft[] = []
     for (const row of rows) {
