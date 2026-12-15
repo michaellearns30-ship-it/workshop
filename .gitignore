@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+.env*
+.dev.vars*
+preview.local.jsonc
+sites.local.json
+sites-preview.local.json
+scripts/*.local.mjs
+shots/

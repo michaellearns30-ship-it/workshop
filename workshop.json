@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-15T06:05:02.000Z",
+  "roles": [
+    {
+      "id": "blacksmith",
+      "name": "Blacksmith",
+      "line": "Shapes hot metal into tools, parts, and fittings.",
+      "createdAt": "2026-12-15T06:05:00.000Z",
+      "createdBy": "Workshop"
+    },
+    {
+      "id": "cold-expert",
+      "name": "Cold Expert",
+      "line": "Handles cold, ice, cooling, and low-temperature problems.",
+      "createdAt": "2026-12-15T06:05:00.000Z",
+      "createdBy": "Workshop"
+    },
+    {
+      "id": "hardware-engineer",
+      "name": "Hardware Engineer",
+      "line": "Builds physical frames, presses, machines, and devices.",
+      "createdAt": "2026-12-15T06:05:00.000Z",
+      "createdBy": "Workshop"
+    },
+    {
+      "id": "engineer",
+      "name": "Engineer",
+      "line": "Designs systems and works out how parts fit and work together.",
+      "createdAt": "2026-12-15T06:05:00.000Z",
+      "createdBy": "Workshop"
+    },
+    {
+      "id": "carpenter",
+      "name": "Carpenter",
+      "line": "Builds with wood: frames, handles, jigs, and structures.",
+      "createdAt": "2026-12-15T06:05:00.000Z",
+      "createdBy": "Workshop"
+    },
+    {
+      "id": "plumber",
+      "name": "Plumber",
+      "line": "Works with pipes, valves, flow, pressure, and water.",
+      "createdAt": "2026-12-15T06:05:00.000Z",
+      "createdBy": "Workshop"
+    },
+    {
+      "id": "code-expert",
+      "name": "Code Expert",
+      "line": "Writes code, scripts, simulations, and tools.",
+      "createdAt": "2026-12-15T06:05:00.000Z",
+      "createdBy": "Workshop"
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "line": "Checks for risks, weak points, access, and safe use.",
+      "createdAt": "2026-12-15T06:05:00.000Z",
+      "createdBy": "Workshop"
+    }
+  ],
+  "builds": [
+    {
+      "id": "bld_plain_1lb_hammer",
+      "roleId": "blacksmith",
+      "title": "Plain 1 lb hammer",
+      "description": "A plain 1 lb hammer for light work. This is a starter example. Fix it, build on it, or take it apart to make something new.",
+      "spec": "1 lb head, 12 in handle",
+      "material": "Steel head, wood handle",
+      "code": "",
+      "codeName": "",
+      "attachment": null,
+      "builtOn": null,
+      "sources": [],
+      "author": "Starter example",
+      "createdAt": "2026-12-15T06:05:01.000Z",
+      "updatedAt": null,
+      "updatedBy": null
+    }
+  ],
+  "notes": [],
+  "log": [
+    {
+      "id": "log_open_workshop",
+      "at": "2026-12-15T06:05:00.000Z",
+      "actor": "Workshop",
+      "action": "open",
+      "summary": "The Workshop opened with 8 benches."
+    },
+    {
+      "id": "log_starter_hammer",
+      "at": "2026-12-15T06:05:01.000Z",
+      "actor": "Starter example",
+      "action": "build",
+      "summary": "Starter example added Plain 1 lb hammer to Blacksmith."
+    }
+  ]
+}
