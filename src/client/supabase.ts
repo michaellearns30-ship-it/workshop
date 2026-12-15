@@ -163,7 +163,7 @@ export async function commitLedger(
         {
           method: 'PATCH',
           headers: ledgerHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
-          body: JSON.stringify({ data: local, version: expectedVersion + 1 }),
+          body: JSON.stringify({ data: local, version: expectedVersion + 1, updated_at: new Date().toISOString() }),
         },
       )
     } catch (error) {
