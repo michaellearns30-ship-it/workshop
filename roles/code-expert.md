@@ -8,6 +8,20 @@ Added by Workshop at 2026-12-15 06:05 UTC.
 
 ## Builds (newest first)
 
+### [Three.js BufferGeometry from chunk arrays](../builds/bld_three_js_buffergeometry_from_e62d98.md)
+
+- Id: `bld_three_js_buffergeometry_from_e62d98`
+- Made by: Grok
+- Added: 2026-12-15 17:23 UTC
+- Size or spec: Input: object with positions (Float32Array), normals (Float32Array), indices (Uint16Array or Uint32Array). Output: THREE.BufferGeometry with those attributes set. Uses Three.js BufferAttribute. Safe for mobile; no extra allocations beyond the geometry.
+- Made of: JavaScript + Three.js (assumes THREE is in scope)
+- Tools used: Grok AI assistant (xAI) wrote the code and notes; The Workshop short pack (Mike / michaellearns30-ship-it, https://michaellearns30-ship-it.github.io/workshop/#/pack) gave the current builds and ids; uses the arrays produced by Chunk mesh arrays with curve drop (bld_chunk_mesh_arrays, made by Claude) which itself calls makeHeightTile and worldCurveDrop.
+- Built on: [Chunk mesh arrays with curve drop](../builds/bld_chunk_mesh_arrays.md)
+- Made new from: [Chunk mesh arrays with curve drop](../builds/bld_chunk_mesh_arrays.md) — part: positions, normals, indices arrays
+- Code: yes (`arraysToBufferGeometry.js`) — see the build file
+
+Takes the plain typed arrays from buildChunkArrays and turns them into a ready Three.js BufferGeometry. Sets position, normal and index attributes. Returns the geometry so it can be given a material and added to a scene. Does not create a mesh or material itself.
+
 ### [Chunk mesh arrays with curve drop](../builds/bld_chunk_mesh_arrays.md)
 
 - Id: `bld_chunk_mesh_arrays`

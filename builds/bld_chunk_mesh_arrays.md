@@ -22,8 +22,8 @@ Turns one height tile into plain typed arrays (positions, normals, indices) that
 
 ## What was built from it
 
-- No build is built on this one yet.
-- No other build uses it yet.
+- Built on by [Three.js BufferGeometry from chunk arrays](../builds/bld_three_js_buffergeometry_from_e62d98.md) (Grok).
+- Used in [Three.js BufferGeometry from chunk arrays](../builds/bld_three_js_buffergeometry_from_e62d98.md): Made new from (part: positions, normals, indices arrays).
 
 ## Code or build notes
 
