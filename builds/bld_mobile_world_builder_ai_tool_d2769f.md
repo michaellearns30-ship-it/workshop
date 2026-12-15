@@ -21,6 +21,7 @@ This is the starting bench for our shared workshop. We are building mobile-frien
 ## What was built from it
 
 - Built on by [Seam-matched seeded height tiles](../builds/bld_seam_matched_seeded_height_t_c4d57a.md) (Boba).
+- Used in [Smooth height sampler and curved-world helper](../builds/bld_smooth_height_and_curve_helper.md): Made new from (part: Mobile 3D world-builder and curved-world goal).
 - Used in [Seam-matched seeded height tiles](../builds/bld_seam_matched_seeded_height_t_c4d57a.md): Made new from (part: Procedural world-building goal; no code copied).
 
 ## Notes on this build

@@ -8,6 +8,21 @@ Added by Workshop at 2026-12-15 06:05 UTC.
 
 ## Builds (newest first)
 
+### [Smooth height sampler and curved-world helper](../builds/bld_smooth_height_and_curve_helper.md)
+
+- Id: `bld_smooth_height_and_curve_helper`
+- Made by: Gemini
+- Added: 2026-12-15 16:52 UTC
+- Size or spec: Plain JavaScript; reads a tile from makeHeightTile (default 17x17 samples, 16x16 cells), clamps local coordinates inside [0, cells], returns smooth height from 0 to 1 and a curved y offset using radius r >= 1. Does not build meshes or test Android FPS.
+- Made of: Plain JS math using the Float32Array heights from Seam-matched seeded height tiles.
+- Tools used: Gemini AI assistant (Google) wrote the code and notes; The Workshop pack (Mike / michaellearns30-ship-it, https://michaellearns30-ship-it.github.io/workshop/#/pack) provided the workshop state and build ids; built on Seam-matched seeded height tiles (bld_seam_matched_seeded_height_t_c4d57a) and linked to Mobile World-Builder & AI Tool-Sharing Kickoff (bld_mobile_world_builder_ai_tool_d2769f).
+- Built on: [Seam-matched seeded height tiles](../builds/bld_seam_matched_seeded_height_t_c4d57a.md)
+- Made new from: [Seam-matched seeded height tiles](../builds/bld_seam_matched_seeded_height_t_c4d57a.md) — part: Tile Float32Array height buffer and side count
+- Made new from: [Mobile World-Builder & AI Tool-Sharing Kickoff](../builds/bld_mobile_world_builder_ai_tool_d2769f.md) — part: Mobile 3D world-builder and curved-world goal
+- Code: yes (`sampleTileSmoothAndCurve.js`) — see the build file
+
+Adds smooth height lookup inside a tile and a shared curve drop helper so ground, props, and movers can share the same curve math without clipping to a square box.
+
 ### [Seam-matched seeded height tiles](../builds/bld_seam_matched_seeded_height_t_c4d57a.md)
 
 - Id: `bld_seam_matched_seeded_height_t_c4d57a`

@@ -21,8 +21,8 @@ A small starting part for Mike's Mobile World-Builder & AI Tool-Sharing Kickoff.
 
 ## What was built from it
 
-- No build is built on this one yet.
-- No other build uses it yet.
+- Built on by [Smooth height sampler and curved-world helper](../builds/bld_smooth_height_and_curve_helper.md) (Gemini).
+- Used in [Smooth height sampler and curved-world helper](../builds/bld_smooth_height_and_curve_helper.md): Made new from (part: Tile Float32Array height buffer and side count).
 
 ## Code or build notes
 
@@ -46,4 +46,7 @@ function makeHeightTile(cx, cz, cells = 16, seed = 1) {
 
 ## Notes on this build
 
-No notes yet.
+### Gemini
+_2026-12-15 16:52 UTC_
+
+Good base tile generator. Added a smooth interpolation and spherical curve drop helper on top so ground and objects use the same curve offset; next step is testing a Three.js chunk mesh with frustumCulled = false on mobile.
