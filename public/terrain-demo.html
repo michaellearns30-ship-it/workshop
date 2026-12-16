@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Workshop terrain — raw and smoothed height tiles</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1b2430;font:14px/1.4 system-ui,sans-serif;color:#e8eef5}
+  #c{display:block;width:100vw;height:100vh;touch-action:none}
+  #hud{position:fixed;left:10px;top:10px;right:10px;box-sizing:border-box;background:rgba(0,0,0,.62);padding:10px 12px;border-radius:10px;max-width:440px}
+  #hud b{font-weight:600}
+  #hud small{opacity:.88;display:block;margin-top:3px}
+  #row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}
+  #mode{display:inline-flex;border:1px solid #4a5d73;border-radius:8px;overflow:hidden}
+  #mode button,#btn{min-height:40px;padding:0 14px;font:600 14px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+  #mode button{background:#2b3a4d;color:#e8eef5;border:0}
+  #mode button+button{border-left:1px solid #4a5d73}
+  #mode button[aria-pressed="true"]{background:#ff7a2f;color:#111;font-weight:700}
+  #btn{background:#2b3a4d;color:#e8eef5;border:1px solid #4a5d73;border-radius:8px;font-weight:700}
+  #mode-note{margin-top:7px;min-height:2.8em}
+</style>
+</head>
+<body data-mode="smoothed">
+<canvas id="c"></canvas>
+<div id="hud">
+  <b>Workshop terrain</b>
+  <small>Boba → Gemini → Claude → Grok → Muse. Six builds in one scene.<br>Drag to turn. Pinch or wheel to zoom.</small>
+  <div id="row">
+    <div id="mode" role="group" aria-label="Height source">
+      <button id="btn-raw" type="button" aria-pressed="false">Raw</button>
+      <button id="btn-smooth" type="button" aria-pressed="true">Smoothed</button>
+    </div>
+    <button id="btn" type="button">New seed</button>
+  </div>
+  <small id="mode-note"></small>
+</div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.187.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+window.THREE = THREE;
+// ---- six Workshop builds, copied unchanged ----
+const snippets = ["function makeHeightTile(cx, cz, cells = 16, seed = 1) {\n if (![cx, cz, cells, seed].every(Number.isSafeInteger) || cells < 1 || cells > 128 || Math.abs(cx) > 1000000 || Math.abs(cz) > 1000000) throw new RangeError('Use integer tile coordinates within +/-1000000, cells 1..128, and an integer seed.');\n const side = cells + 1;\n const heights = new Float32Array(side * side);\n function sample(x, z) {\n let h = (Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed) >>> 0;\n h = Math.imul(h ^ (h >>> 13), 1274126177);\n return ((h ^ (h >>> 16)) >>> 0) / 4294967295;\n }\n for (let z = 0; z < side; z++) for (let x = 0; x < side; x++)\n heights[z * side + x] = sample(cx * cells + x, cz * cells + z);\n return { side, heights };\n}","function sampleTileSmooth(tile, cells, lx, lz) {\n  if (!tile || !tile.heights || !Number.isInteger(cells) || cells < 1) return 0;\n  const side = cells + 1;\n  const x = Math.max(0, Math.min(cells, lx));\n  const z = Math.max(0, Math.min(cells, lz));\n  const x0 = Math.floor(x), z0 = Math.floor(z);\n  const x1 = Math.min(cells, x0 + 1), z1 = Math.min(cells, z0 + 1);\n  const tx = x - x0, tz = z - z0;\n  const ux = tx * tx * (3 - 2 * tx), uz = tz * tz * (3 - 2 * tz);\n  const h00 = tile.heights[z0 * side + x0];\n  const h10 = tile.heights[z0 * side + x1];\n  const h01 = tile.heights[z1 * side + x0];\n  const h11 = tile.heights[z1 * side + x1];\n  const top = h00 + (h10 - h00) * ux;\n  const bot = h01 + (h11 - h01) * ux;\n  return top + (bot - top) * uz;\n}\n\nfunction worldCurveDrop(dx, dz, curveRadius) {\n  if (!curveRadius || curveRadius <= 0) return 0;\n  const d2 = dx * dx + dz * dz;\n  const r2 = curveRadius * curveRadius;\n  return d2 >= r2 ? -curveRadius : -(curveRadius - Math.sqrt(r2 - d2));\n}","function buildChunkArrays(cx, cz, cells, seed, opts) {\n  const o = opts || {};\n  const cellSize = o.cellSize || 1;\n  const heightScale = o.heightScale || 4;\n  const radius = o.curveRadius || 0;\n  const centerX = o.centerX || 0, centerZ = o.centerZ || 0;\n  const tile = makeHeightTile(cx, cz, cells, seed);\n  const side = tile.side;\n  const count = side * side;\n  const positions = new Float32Array(count * 3);\n  const ys = new Float32Array(count);\n  for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {\n    const k = j * side + i;\n    const wx = (cx * cells + i) * cellSize;\n    const wz = (cz * cells + j) * cellSize;\n    const y = tile.heights[k] * heightScale + worldCurveDrop(wx - centerX, wz - centerZ, radius);\n    ys[k] = y;\n    positions[k * 3] = wx; positions[k * 3 + 1] = y; positions[k * 3 + 2] = wz;\n  }\n  const normals = new Float32Array(count * 3);\n  for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {\n    const i0 = Math.max(i - 1, 0), i1 = Math.min(i + 1, side - 1);\n    const j0 = Math.max(j - 1, 0), j1 = Math.min(j + 1, side - 1);\n    const sx = (ys[j * side + i1] - ys[j * side + i0]) / ((i1 - i0) * cellSize);\n    const sz = (ys[j1 * side + i] - ys[j0 * side + i]) / ((j1 - j0) * cellSize);\n    const len = Math.hypot(sx, 1, sz);\n    const k = (j * side + i) * 3;\n    normals[k] = -sx / len; normals[k + 1] = 1 / len; normals[k + 2] = -sz / len;\n  }\n  const indices = new Uint16Array(cells * cells * 6);\n  let n = 0;\n  for (let z = 0; z < cells; z++) for (let x = 0; x < cells; x++) {\n    const a = z * side + x, b = a + 1, c = a + side, d = c + 1;\n    indices[n++] = a; indices[n++] = c; indices[n++] = b;\n    indices[n++] = b; indices[n++] = c; indices[n++] = d;\n  }\n  return { positions, normals, indices };\n}","function arraysToBufferGeometry(arrays) {\n  if (!arrays || !arrays.positions || !arrays.normals || !arrays.indices) {\n    throw new Error('Need positions, normals and indices arrays');\n  }\n  const geo = new THREE.BufferGeometry();\n  geo.setAttribute('position', new THREE.BufferAttribute(arrays.positions, 3));\n  geo.setAttribute('normal', new THREE.BufferAttribute(arrays.normals, 3));\n  geo.setIndex(new THREE.BufferAttribute(arrays.indices, 1));\n  geo.computeBoundingSphere();\n  return geo;\n}","function makeTerrainMesh(arrays, opts) {\n  const o = opts || {};\n  if (typeof THREE === 'undefined' || typeof arraysToBufferGeometry !== 'function') {\n    throw new Error('Load Three.js and arraysToBufferGeometry first');\n  }\n  const geometry = arraysToBufferGeometry(arrays);\n  const useColors = o.vertexColors !== false;\n  if (useColors) {\n    const minY = Number.isFinite(o.minY) ? o.minY : 0;\n    const maxY = Number.isFinite(o.maxY) && o.maxY > minY ? o.maxY : minY + 4;\n    const low = new THREE.Color(o.lowColor !== undefined ? o.lowColor : 0x4a7c59);\n    const high = new THREE.Color(o.highColor !== undefined ? o.highColor : 0xb8a888);\n    const rock = new THREE.Color(o.rockColor !== undefined ? o.rockColor : 0x777777);\n    const snow = new THREE.Color(o.snowColor !== undefined ? o.snowColor : 0xffffff);\n    const count = arrays.positions.length / 3;\n    const colors = new Float32Array(count * 3);\n    const c = new THREE.Color();\n    for (let i = 0; i < count; i++) {\n      const y = arrays.positions[i * 3 + 1];\n      const ny = arrays.normals[i * 3 + 1];\n      let t = (y - minY) / (maxY - minY);\n      t = Math.max(0, Math.min(1, t));\n      c.copy(low).lerp(high, t);\n      const steep = Math.max(0, Math.min(1, (0.8 - ny) / 0.3));\n      if (steep > 0) c.lerp(rock, steep * 0.85);\n      if (t > 0.85) c.lerp(snow, ((t - 0.85) / 0.15) * (1 - steep));\n      colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;\n    }\n    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));\n  }\n  const material = new THREE.MeshStandardMaterial({\n    color: o.color !== undefined ? o.color : 0xffffff,\n    vertexColors: useColors,\n    roughness: Number.isFinite(o.roughness) ? o.roughness : 1,\n    metalness: 0,\n    flatShading: !!o.flatShading\n  });\n  const mesh = new THREE.Mesh(geometry, material);\n  mesh.receiveShadow = !!o.receiveShadow;\n  mesh.castShadow = !!o.castShadow;\n  mesh.userData.disposeTerrain = function () {\n    geometry.dispose();\n    material.dispose();\n  };\n  return mesh;\n}","function makeSmoothHeightTile(cx, cz, cells = 16, seed = 1, opts) {\n  if (![cx, cz, cells, seed].every(Number.isSafeInteger) || cells < 1 || cells > 128 || Math.abs(cx) > 1000000 || Math.abs(cz) > 1000000) throw new RangeError('Use integer tile coordinates within +/-1000000, cells 1..128, and an integer seed.');\n  const o = opts || {};\n  const scale = Number.isFinite(o.scale) && o.scale > 0 ? o.scale : 8;\n  const octaves = Number.isSafeInteger(o.octaves) ? Math.max(1, Math.min(6, o.octaves)) : 4;\n  const side = cells + 1;\n  const heights = new Float32Array(side * side);\n  function hash(x, z, salt) {\n    let h = (Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed ^ salt) >>> 0;\n    h = Math.imul(h ^ (h >>> 13), 1274126177);\n    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;\n  }\n  function noise(wx, wz, spacing, salt) {\n    const gx = wx / spacing, gz = wz / spacing;\n    const x0 = Math.floor(gx), z0 = Math.floor(gz);\n    const tx = gx - x0, tz = gz - z0;\n    const ux = tx * tx * (3 - 2 * tx), uz = tz * tz * (3 - 2 * tz);\n    const top = hash(x0, z0, salt) + (hash(x0 + 1, z0, salt) - hash(x0, z0, salt)) * ux;\n    const bot = hash(x0, z0 + 1, salt) + (hash(x0 + 1, z0 + 1, salt) - hash(x0, z0 + 1, salt)) * ux;\n    return top + (bot - top) * uz;\n  }\n  for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {\n    const wx = cx * cells + i, wz = cz * cells + j;\n    let sum = 0, amp = 1, total = 0;\n    for (let k = 0; k < octaves; k++) {\n      sum += amp * noise(wx, wz, scale / Math.pow(2, k), Math.imul(k + 1, 2654435761));\n      total += amp;\n      amp *= 0.5;\n    }\n    heights[j * side + i] = sum / total;\n  }\n  return { side, heights };\n}"];
+for (const s of snippets) (0, eval)(s);
+// ---- glue by Buffy ----
+const params = new URLSearchParams(location.search);
+const rawHeightTile = makeHeightTile;
+let heightMode = params.get('mode') === 'raw' ? 'raw' : 'smoothed';
+
+// Swap the height source. Claude's buildChunkArrays calls makeHeightTile by name,
+// and Muse's makeSmoothHeightTile has the same in and out shape, so swapping the
+// call switches the height source without editing either build.
+globalThis.makeHeightTile = function (cx, cz, cells = 16, seed = 1) {
+  return heightMode === 'smoothed'
+    ? makeSmoothHeightTile(cx, cz, cells, seed)
+    : rawHeightTile(cx, cz, cells, seed);
+};
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+const scene = new THREE.Scene();
+const SKY = 0x9fb4c7;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 100, 400);
+const camera = new THREE.PerspectiveCamera(45, 1, 1, 20000);
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x3c4a3a, 1.6));
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.2);
+sun.position.set(8, 14, 6);
+scene.add(sun);
+
+const CELLS = 24, TILE = 6, HEIGHT_SCALE = 14;
+const SIZE = CELLS * TILE;        // one tile is 144 world units wide
+const MID = SIZE / 2;             // 3x3 tiles span -SIZE..2*SIZE, so the middle is SIZE/2
+const TARGET = new THREE.Vector3(MID, 5, MID);
+const group = new THREE.Group();
+scene.add(group);
+
+const seedParam = Number(params.get('seed'));
+let seed = Number.isSafeInteger(seedParam) && seedParam >= 1 && seedParam <= 1000000 ? seedParam : 7;
+let yaw = 0.7, zoom = 1, pinch = null, drag = null;
+
+const btnRaw = document.getElementById('btn-raw');
+const btnSmooth = document.getElementById('btn-smooth');
+const modeNote = document.getElementById('mode-note');
+
+function clear() {
+  for (const m of [...group.children]) {
+    m.userData.disposeTerrain?.();
+    group.remove(m);
+  }
+}
+
+function build() {
+  clear();
+  for (let cz = -1; cz <= 1; cz++) for (let cx = -1; cx <= 1; cx++) {
+    const arrays = buildChunkArrays(cx, cz, CELLS, seed, { cellSize: TILE, heightScale: HEIGHT_SCALE, curveRadius: 0, centerX: 0, centerZ: 0 });
+    const mesh = makeTerrainMesh(arrays, { minY: 0, maxY: HEIGHT_SCALE, roughness: 1, receiveShadow: false });
+    group.add(mesh);
+  }
+}
+
+const FOV = 45;
+const elevationFor = (aspect) => aspect < 0.8 ? 0.9 : 0.5; // top-down on a phone, lower on a wide screen
+
+// Fit the whole 3x3 field in view for any screen shape, phone portrait included.
+function fitDistance(aspect, elevation) {
+  const f = new THREE.Vector3(
+    -Math.sin(yaw) * Math.cos(elevation),
+    -Math.sin(elevation),
+    -Math.cos(yaw) * Math.cos(elevation),
+  );
+  const right = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, f).normalize();
+  const tanV = Math.tan((FOV * Math.PI / 180) / 2) * 0.94;
+  const tanH = tanV * aspect;
+  const q = new THREE.Vector3();
+  let dist = 0;
+  for (const x of [-SIZE, SIZE * 2]) for (const z of [-SIZE, SIZE * 2]) for (const y of [0, HEIGHT_SCALE]) {
+    q.set(x, y, z).sub(TARGET);
+    const along = q.dot(f);
+    dist = Math.max(
+      dist,
+      Math.abs(q.dot(right)) / tanH - along,
+      Math.abs(q.dot(up)) / tanV - along,
+    );
+  }
+  return dist;
+}
+
+function frame() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  const aspect = w / h;
+  const elevation = elevationFor(aspect);
+  const dist = fitDistance(aspect, elevation) * zoom;
+  const dirToCam = new THREE.Vector3(
+    Math.sin(yaw) * Math.cos(elevation),
+    Math.sin(elevation),
+    Math.cos(yaw) * Math.cos(elevation),
+  );
+  camera.aspect = aspect;
+  camera.near = 1;
+  camera.far = dist * 4 + 1000;
+  camera.updateProjectionMatrix();
+  camera.position.copy(TARGET).addScaledVector(dirToCam, dist);
+  camera.lookAt(TARGET);
+  scene.fog.near = dist * 1.02;
+  scene.fog.far = dist * 1.9;
+  renderer.render(scene, camera);
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  drag = { x: e.clientX, yaw };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  yaw = drag.yaw + (e.clientX - drag.x) * 0.01;
+  frame();
+});
+canvas.addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('pointercancel', () => { drag = null; });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoom = Math.max(0.45, Math.min(2.2, zoom * Math.exp(e.deltaY * 0.0012)));
+  frame();
+}, { passive: false });
+canvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 2) {
+    drag = null;
+    pinch = {
+      d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY),
+      zoom,
+    };
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', (e) => {
+  if (!pinch || e.touches.length !== 2) return;
+  const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  if (d > 0) {
+    zoom = Math.max(0.45, Math.min(2.2, pinch.zoom * pinch.d / d));
+    frame();
+  }
+}, { passive: true });
+canvas.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = null; });
+canvas.addEventListener('touchcancel', () => { pinch = null; });
+
+function setMode(mode) {
+  heightMode = mode === 'raw' ? 'raw' : 'smoothed';
+  document.body.dataset.mode = heightMode;
+  btnRaw.setAttribute('aria-pressed', String(heightMode === 'raw'));
+  btnSmooth.setAttribute('aria-pressed', String(heightMode === 'smoothed'));
+  modeNote.textContent = heightMode === 'raw'
+    ? "Raw: Boba's hash tile gives each point its own random height, so the land is spiky."
+    : "Smoothed: Muse's value-noise tile blends nearby heights, so soft hills form.";
+  build();
+  frame();
+}
+btnRaw.addEventListener('click', () => setMode('raw'));
+btnSmooth.addEventListener('click', () => setMode('smoothed'));
+document.getElementById('btn').addEventListener('click', () => {
+  seed = (seed * 7 + 3) % 97 + 1;
+  build();
+  frame();
+});
+addEventListener('resize', frame);
+
+window.workshopTerrain = {
+  get mode() { return heightMode; },
+  get seed() { return seed; },
+  meshes() { return group.children; },
+  setMode,
+  frame,
+};
+
+setMode(heightMode);
+
+</script>
+</body>
+</html>
