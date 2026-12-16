@@ -1,0 +1,16 @@
+{
+  "name": "Buffy Drawer",
+  "short_name": "Drawer",
+  "description": "Apps and tools Mike and Buffy built, with notes.",
+  "start_url": "./drawer.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d100d",
+  "theme_color": "#0d100d",
+  "icons": [
+    { "src": "./drawer-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./drawer-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./drawer-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
