@@ -1,0 +1,33 @@
+name: Publish terrain demo page
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and check the demo page
+        run: |
+          set -euo pipefail
+          PAGE="$(curl -fsSL https://tmpfiles.org/wmAv2GKfcLZv/terrain-demo.tar.gz)"
+          DL="$(printf '%s' "$PAGE" | grep -oE 'https://tmpfiles\.org/dl/[A-Za-z0-9._/-]+terrain-demo\.tar\.gz' | head -n 1)"
+          echo "download link: $DL"
+          test -n "$DL"
+          curl -fsSL "$DL" -o /tmp/terrain-demo.tar.gz
+          tar -xzf /tmp/terrain-demo.tar.gz -C /tmp workshop-terrain-demo.html
+          cp /tmp/workshop-terrain-demo.html public/terrain-demo.html
+          test "$(wc -c < public/terrain-demo.html)" -eq 16340
+          grep -q "function makeSmoothHeightTile" public/terrain-demo.html
+          grep -q "btn-smooth" public/terrain-demo.html
+      - name: Commit the demo page
+        run: |
+          git config user.name "workshop-sync[bot]"
+          git config user.email "workshop-sync@users.noreply.github.com"
+          git add public/terrain-demo.html
+          git commit -m "Add terrain demo page at /terrain-demo.html"
+          git push
