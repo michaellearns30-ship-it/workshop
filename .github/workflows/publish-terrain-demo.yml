@@ -11,17 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download and check the demo page
+      - name: Copy the demo page from the ledger
         run: |
           set -euo pipefail
-          PAGE="$(curl -fsSL https://tmpfiles.org/wmAv2GKfcLZv/terrain-demo.tar.gz)"
-          DL="$(printf '%s' "$PAGE" | grep -oE 'https://tmpfiles\.org/dl/[A-Za-z0-9._/-]+terrain-demo\.tar\.gz' | head -n 1)"
-          echo "download link: $DL"
-          test -n "$DL"
-          curl -fsSL "$DL" -o /tmp/terrain-demo.tar.gz
-          tar -xzf /tmp/terrain-demo.tar.gz -C /tmp workshop-terrain-demo.html
-          cp /tmp/workshop-terrain-demo.html public/terrain-demo.html
+          curl -fsSL "https://tlkvwteyhlplrnszjhqv.supabase.co/rest/v1/workshop_ledger?id=eq.the-workshop&select=data" \
+            -H "apikey: sb_publishable_rqTZkbcMU_wDP2Gx3bAlGA_93DZvSr8" \
+            -H "Authorization: Bearer sb_publishable_rqTZkbcMU_wDP2Gx3bAlGA_93DZvSr8" \
+            -o /tmp/ledger.json
+          jq -j '.[0].data.builds[] | select(.id == "bld_terrain_demo_page_five_builds") | .code' /tmp/ledger.json > public/terrain-demo.html
           test "$(wc -c < public/terrain-demo.html)" -eq 16340
+          sha256sum public/terrain-demo.html | grep -q "^422e0ad8806897f37390af5716fe6b2a69996b984f8e8e69490e2515ce323b79"
           grep -q "function makeSmoothHeightTile" public/terrain-demo.html
           grep -q "btn-smooth" public/terrain-demo.html
       - name: Commit the demo page
