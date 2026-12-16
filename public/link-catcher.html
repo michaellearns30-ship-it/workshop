@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101310">
+<title>Link catcher</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #101310; color: #e9efe6; padding: 16px 14px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 10px; }
+  .card { background: #1a1f1a; border: 1px solid #2c352a; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .muted { color: #9fb09a; font-size: 14px; word-break: break-all; }
+  .status { font-weight: 600; margin: 8px 0; }
+  .ok { color: #7fe08a; }
+  .bad { color: #ff9b8a; }
+  button { font: inherit; font-weight: 600; background: #2f7d3a; color: #fff; border: 0; border-radius: 10px; padding: 10px 16px; margin: 6px 6px 6px 0; }
+  ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 6px 0; word-break: break-word; }
+  li a { color: #8fd3ff; }
+  li span { display: block; color: #9fb09a; font-size: 13px; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Link catcher</h1>
+<div id="status" class="status">Reading page...</div>
+<div id="info" class="muted"></div>
+<div id="buttons"></div>
+<div id="list" class="card"></div>
+<script>
+(function () {
+  var SUPABASE_URL = "https://tlkvwteyhlplrnszjhqv.supabase.co/rest/v1/workshop_ledger";
+  var SUPABASE_KEY = "sb_publishable_rqTZkbcMU_wDP2Gx3bAlGA_93DZvSr8";
+  var ROW_ID = "link-grab";
+  var statusEl = document.getElementById("status");
+  var infoEl = document.getElementById("info");
+  var buttonsEl = document.getElementById("buttons");
+  var listEl = document.getElementById("list");
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = "status" + (cls ? " " + cls : "");
+  }
+
+  var payload = null;
+  try {
+    var h = location.hash || "";
+    var m = h.match(/[#&]d=([^&]+)/);
+    if (m) {
+      var raw = decodeURIComponent(atob(decodeURIComponent(m[1])));
+      payload = JSON.parse(raw);
+    }
+  } catch (e) {
+    payload = null;
+  }
+
+  var BOOKMARKLET = "javascript:(function(){var r=[],o={},A=document.querySelectorAll('a[href]');for(var i=0;i<A.length;i++){var a=A[i],u=a.href;if(!u||!/^https?:/i.test(u)||o[u])continue;o[u]=1;r.push([(a.textContent||' ').replace(/\\s+/g,' ').trim().slice(0,90),u])}if(!r.length){alert('No links on this page.');return}location.href='https://michaellearns30-ship-it.github.io/workshop/link-catcher.html#d='+encodeURIComponent(btoa(encodeURIComponent(JSON.stringify({p:location.href,t:document.title,l:r}))))})();";
+
+  if (!payload || !Array.isArray(payload.l)) {
+    setStatus("Setup page. Add the link button to Chrome once, then tap it on any ShopFloor page.", "");
+    infoEl.textContent = "Steps: 1. Copy the code below. 2. In Chrome on the tablet, open any page and tap the star to make a bookmark. 3. Open Bookmarks, long-press the new bookmark, tap Edit. 4. Name it Link grab, and paste the code into the URL field. 5. Open a ShopFloor page and tap the Link grab bookmark. Each tap sends every link on that page to Buffy.";
+    var setup = document.createElement("button");
+    setup.textContent = "Copy the button code";
+    setup.onclick = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(BOOKMARKLET).then(function () { setup.textContent = "Copied. Now paste it as the bookmark URL"; }, function () { setup.textContent = "Copy failed. Long-press the code below and copy it"; });
+      } else {
+        setup.textContent = "Long-press the code below and copy it";
+      }
+    };
+    buttonsEl.appendChild(setup);
+    var ta = document.createElement("textarea");
+    ta.value = BOOKMARKLET;
+    ta.rows = 6;
+    ta.style.width = "100%";
+    ta.style.fontSize = "12px";
+    ta.style.wordBreak = "break-all";
+    listEl.appendChild(ta);
+    return;
+  }
+
+  var pageUrl = String(payload.p || "");
+  var pageTitle = String(payload.t || "Untitled page");
+  var links = payload.l.filter(function (x) { return x && x[1]; });
+
+  infoEl.textContent = pageTitle + " — " + pageUrl;
+  setStatus("Found " + links.length + " links. Sending...", "");
+
+  var ol = document.createElement("ol");
+  links.forEach(function (x) {
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.textContent = x[0] || "(no name)";
+    a.href = x[1];
+    a.target = "_blank";
+    a.rel = "noopener";
+    var s = document.createElement("span");
+    s.textContent = x[1];
+    li.appendChild(a);
+    li.appendChild(s);
+    ol.appendChild(li);
+  });
+  listEl.appendChild(ol);
+
+  var headers = {
+    "apikey": SUPABASE_KEY,
+    "Authorization": "Bearer " + SUPABASE_KEY,
+    "Content-Type": "application/json"
+  };
+
+  function cleanUrl(u) {
+    var uu = new URL(u);
+    return uu.origin + uu.pathname + uu.search;
+  }
+
+  var pageKey = cleanUrl(pageUrl);
+
+  fetch(SUPABASE_URL + "?id=eq." + ROW_ID + "&select=version,data", { headers: headers })
+    .then(function (r) { if (!r.ok) throw new Error("read " + r.status); return r.json(); })
+    .then(function (rows) {
+      var row = rows[0];
+      if (!row) {
+        var data = { pages: {} };
+        data.pages[pageKey] = { title: pageTitle, at: new Date().toISOString(), links: links };
+        return fetch(SUPABASE_URL, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ id: ROW_ID, version: 1, data: data })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("save " + r.status);
+          return Object.keys(data.pages).length;
+        });
+      }
+      var data = row.data && typeof row.data === "object" ? row.data : {};
+      if (!data.pages || typeof data.pages !== "object") data.pages = {};
+      data.pages[pageKey] = { title: pageTitle, at: new Date().toISOString(), links: links };
+      return fetch(SUPABASE_URL + "?id=eq." + ROW_ID, {
+        method: "PATCH",
+        headers: headers,
+        body: JSON.stringify({ data: data })
+      }).then(function (r) {
+        if (!r.ok) throw new Error("save " + r.status);
+        return Object.keys(data.pages).length;
+      });
+    })
+    .then(function (count) {
+      setStatus("Sent to Buffy. This folder now holds " + count + " page" + (count === 1 ? "" : "s") + ".", "ok");
+      addCopyButton();
+    })
+    .catch(function (e) {
+      setStatus("Could not send (" + e.message + "). Tap Copy all and paste it to Buffy.", "bad");
+      addCopyButton();
+    });
+
+  function addCopyButton() {
+    var b = document.createElement("button");
+    b.textContent = "Copy all links";
+    b.onclick = function () {
+      var text = pageTitle + " — " + pageUrl + "\n" + links.map(function (x) { return (x[0] || "(no name)") + " — " + x[1]; }).join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; }, function () { b.textContent = "Copy failed"; });
+      } else {
+        b.textContent = "Copy not supported here";
+      }
+    };
+    buttonsEl.appendChild(b);
+  }
+})();
+</script>
+</body>
+</html>
