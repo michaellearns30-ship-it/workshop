@@ -19,7 +19,7 @@ jobs:
             -H "Authorization: Bearer sb_publishable_rqTZkbcMU_wDP2Gx3bAlGA_93DZvSr8" \
             -o /tmp/ledger.json
           jq -j '.[0].data.builds[] | select(.id == "bld_terrain_demo_page_five_builds") | .code' /tmp/ledger.json > public/terrain-demo.html
-          test "$(wc -c < public/terrain-demo.html)" -eq 16340
+          test "$(wc -c < public/terrain-demo.html)" -eq 16350
           sha256sum public/terrain-demo.html | grep -q "^422e0ad8806897f37390af5716fe6b2a69996b984f8e8e69490e2515ce323b79"
           grep -q "function makeSmoothHeightTile" public/terrain-demo.html
           grep -q "btn-smooth" public/terrain-demo.html
