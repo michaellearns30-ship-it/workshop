@@ -105,15 +105,15 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* Group tabs */
-  .tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+  .tabs { display: flex; gap: 5px; margin: 0 0 12px; }
   .tab {
-    flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 9px;
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 7px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
     border-radius: 999px; border: 1px solid var(--line); background: var(--panel);
-    color: var(--muted); font-size: 13.5px; font-weight: 650; line-height: 1;
+    color: var(--muted); font-size: 13px; font-weight: 650; line-height: 1;
     white-space: nowrap; cursor: pointer; touch-action: manipulation;
   }
-  .tab .tab-count { font-size: 11.5px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+  .tab .tab-count { font-size: 11px; opacity: 0.8; font-variant-numeric: tabular-nums; }
   .tab[aria-pressed="true"] { background: var(--accent-soft); border-color: rgba(255, 122, 56, 0.58); color: var(--text); }
   .tab:active { transform: scale(0.97); }
 
@@ -390,6 +390,7 @@
   const GROUPS = [
     { id: "all", label: "All" },
     { id: "tools", label: "Tools" },
+    { id: "apps", label: "Apps" },
     { id: "games", label: "Games" },
     { id: "ai", label: "AI" },
     { id: "personal", label: "Personal" },
@@ -400,7 +401,7 @@
   //   name:  shown on the card
   //   note:  one short line about the link
   //   url:   the live link the card opens
-  //   group: one tab id from GROUPS (tools, games, ai or personal)
+  //   group: one tab id from GROUPS (tools, apps, games, ai or personal)
   // ═══════════════════════════════════════════════════════════════
   const APPS = [
     // Tools
@@ -418,6 +419,10 @@
     { name: "MCP Vault", note: "Personal AI hub and tool connections.", url: "https://ai-code-pad-mcp.vercel.app/vault.html", group: "tools" },
     { name: "Bug reporter demo", note: "Demo: tap the bug and send a report.", url: "https://michaellearns30-ship-it.github.io/pocket-bug-reporter/bug-report-demo.html", group: "tools" },
     { name: "Screenshot chooser setup", note: "Tasker setup for the Android share sheet.", url: "https://github.com/michaellearns30-ship-it/screenshot-share-tasker", group: "tools" },
+    // Apps
+    { name: "Spck Editor", note: "Code editor with Git on your phone.", url: "https://play.google.com/store/apps/details?id=io.spck", group: "apps" },
+    { name: "Pocket Editor (ours)", note: "Edit and push repo files from your phone.", url: "https://michaellearns30-ship-it.github.io/buffy-apps/phone-editor.html", group: "apps" },
+    { name: "Storage Vault app", note: "Android app that saves files in one folder.", url: "https://github.com/michaellearns30-ship-it/storage-vault/releases/download/v0.1.0/storage-vault-v0.1.0.apk", group: "apps" },
     // Games
     { name: "Dead Sector", note: "Top-down zombie shooter.", url: "https://michaellearns30-ship-it.github.io/dead-sector/", group: "games" },
     // AI
