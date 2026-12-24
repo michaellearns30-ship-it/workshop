@@ -14,9 +14,11 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -35,17 +37,29 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class MainActivity extends ComponentActivity {
     private static final int BG = Color.parseColor("#000000");
     private static final String START_URL = "file:///android_asset/index.html";
 
+    private FrameLayout root;
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private boolean keyboardOpen = false;
     private volatile boolean sheetOpen = false;
+
+    /* One WebView for each open web app. Hidden ones keep running in the background. */
+    private static class SiteEntry {
+        final WebView view;
+        boolean loadedOnce = false;
+        SiteEntry(WebView view) { this.view = view; }
+    }
+    private final Map<String, SiteEntry> siteViews = new LinkedHashMap<>();
+    private String currentSiteId = null;
 
     private final ActivityResultLauncher<Intent> filePicker =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -69,7 +83,7 @@ public class MainActivity extends ComponentActivity {
                 callback.onReceiveValue(uris);
             });
 
-    /* Calls from the page: open links in the browser, launch phone apps, list phone apps. */
+    /* Calls from the page: show links in launcher WebViews, launch phone apps, list phone apps. */
     private class LauncherBridge {
         @JavascriptInterface
         public String openUrl(String raw, String token) {
@@ -103,6 +117,42 @@ public class MainActivity extends ComponentActivity {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             launchIntent(intent, token, "That app could not be opened.");
             return "";
+        }
+
+        /* Show the app in a launcher WebView. A second call shows the same WebView again. */
+        @JavascriptInterface
+        public String openSite(String appId, String raw, String token) {
+            final String id = appId == null ? "" : appId.trim();
+            if (id.isEmpty()) return "No app was picked.";
+            if (raw == null || raw.trim().isEmpty()) return "That link is empty.";
+            Uri uri;
+            try {
+                uri = Uri.parse(raw.trim());
+            } catch (Exception e) {
+                return "That link does not look right.";
+            }
+            String scheme = uri.getScheme();
+            if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) {
+                return "That link is not a web address.";
+            }
+            final String url = uri.toString();
+            runOnUiThread(() -> showSite(id, url, token));
+            return "";
+        }
+
+        /* Close one launcher WebView and free it. */
+        @JavascriptInterface
+        public void closeSite(String appId) {
+            final String id = appId == null ? "" : appId.trim();
+            runOnUiThread(() -> destroySite(id));
+        }
+
+        /* Close every launcher WebView. */
+        @JavascriptInterface
+        public void closeAllSites() {
+            runOnUiThread(() -> {
+                for (String id : new ArrayList<>(siteViews.keySet())) destroySite(id);
+            });
         }
 
         @JavascriptInterface
@@ -175,6 +225,197 @@ public class MainActivity extends ComponentActivity {
         });
     }
 
+    private void showSite(final String id, final String url, final String token) {
+        if (root == null) return;
+        SiteEntry entry = siteViews.get(id);
+        if (entry == null) {
+            WebView view;
+            try {
+                view = createSiteWebView(id);
+            } catch (Exception e) {
+                notifyFail(token, "The launcher could not open that page.");
+                return;
+            }
+            entry = new SiteEntry(view);
+            siteViews.put(id, entry);
+            root.addView(view, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            try {
+                view.loadUrl(url);
+            } catch (Exception e) {
+                destroySite(id);
+                notifyFail(token, "That link could not be opened.");
+                return;
+            }
+        }
+        currentSiteId = id;
+        for (Map.Entry<String, SiteEntry> e : siteViews.entrySet()) {
+            e.getValue().view.setVisibility(e.getKey().equals(id) ? View.VISIBLE : View.GONE);
+        }
+        keyboardOpen = false;
+        closeKeyboard();
+        entry.view.bringToFront();
+        entry.view.requestFocus();
+    }
+
+    private void hideSite(final String id) {
+        if (id == null || id.isEmpty()) return;
+        SiteEntry entry = siteViews.get(id);
+        if (entry != null) entry.view.setVisibility(View.GONE);
+        if (id.equals(currentSiteId)) currentSiteId = null;
+        if (keyboardOpen) closeKeyboard();
+        if (webView != null) {
+            webView.requestFocus();
+            try {
+                webView.evaluateJavascript("window.__launcherPaneClosed && window.__launcherPaneClosed("
+                        + JSONObject.quote(id) + ");", null);
+            } catch (Exception e) {
+                /* ignore */
+            }
+        }
+    }
+
+    private void destroySite(String id) {
+        if (id == null || id.isEmpty()) return;
+        SiteEntry entry = siteViews.remove(id);
+        if (entry != null) {
+            try {
+                root.removeView(entry.view);
+                entry.view.stopLoading();
+                entry.view.destroy();
+            } catch (Exception e) {
+                /* ignore */
+            }
+        }
+        if (id.equals(currentSiteId)) {
+            currentSiteId = null;
+            if (keyboardOpen) closeKeyboard();
+            if (webView != null) webView.requestFocus();
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private WebView createSiteWebView(final String id) {
+        final WebView view = new WebView(this);
+        view.setBackgroundColor(BG);
+        view.setVisibility(View.GONE);
+        WebSettings s = view.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        s.setSupportMultipleWindows(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        /* Hide the WebView marks in the user agent so sign-in pages accept the window. */
+        try {
+            String ua = s.getUserAgentString();
+            if (ua != null) {
+                ua = ua.replace("; wv", "").replace(" Version/4.0", "");
+                s.setUserAgentString(ua);
+            }
+        } catch (Exception e) {
+            /* keep the default user agent */
+        }
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(true);
+        cookies.setAcceptThirdPartyCookies(view, true);
+        view.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        view.setVerticalScrollBarEnabled(false);
+        view.setHorizontalScrollBarEnabled(false);
+        view.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri == null) return false;
+                String scheme = uri.getScheme();
+                if (scheme == null) return false;
+                if (scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https")) return false;
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                    startActivity(intent);
+                } catch (Exception e) {
+                    /* ignore */
+                }
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                SiteEntry entry = siteViews.get(id);
+                if (entry != null && entry.view == v) entry.loadedOnce = true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest request, WebResourceError error) {
+                if (request == null || !request.isForMainFrame()) return;
+                SiteEntry entry = siteViews.get(id);
+                if (entry == null || entry.view != v || entry.loadedOnce) return;
+                final String msg = "The page did not open. Check the link and the internet connection.";
+                destroySite(id);
+                if (webView != null) {
+                    try {
+                        webView.evaluateJavascript("window.__launcherSiteFail && window.__launcherSiteFail("
+                                + JSONObject.quote(id) + "," + JSONObject.quote(msg) + ");", null);
+                    } catch (Exception e) {
+                        /* ignore */
+                    }
+                }
+            }
+        });
+        view.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                return pickFile(callback, params);
+            }
+        });
+        return view;
+    }
+
+    private boolean pickFile(ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
+        if (filePathCallback != null) {
+            filePathCallback.onReceiveValue(null);
+        }
+        filePathCallback = callback;
+
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        String type = "*/*";
+        try {
+            String[] accept = params == null ? null : params.getAcceptTypes();
+            if (accept != null && accept.length > 0 && accept[0] != null && !accept[0].trim().isEmpty()) {
+                String first = accept[0].split(",")[0].trim();
+                if (!first.startsWith(".")) {
+                    type = first;
+                }
+            }
+            if (params != null) {
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+                        params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
+            }
+        } catch (Exception e) {
+            /* keep the defaults */
+        }
+        intent.setType(type);
+
+        try {
+            filePicker.launch(Intent.createChooser(intent, "Pick a file"));
+            return true;
+        } catch (Exception e) {
+            filePathCallback = null;
+            callback.onReceiveValue(null);
+            return false;
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -188,11 +429,15 @@ public class MainActivity extends ComponentActivity {
         bars.setAppearanceLightStatusBars(false);
         bars.setAppearanceLightNavigationBars(false);
 
+        root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
+
         webView = new WebView(this);
         webView.setBackgroundColor(BG);
         webView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        setContentView(webView);
+        root.addView(webView);
+        setContentView(root);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -235,32 +480,7 @@ public class MainActivity extends ComponentActivity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
-                if (filePathCallback != null) {
-                    filePathCallback.onReceiveValue(null);
-                }
-                filePathCallback = callback;
-
-                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                String type = "image/*";
-                String[] accept = params.getAcceptTypes();
-                if (accept != null && accept.length > 0 && accept[0] != null && !accept[0].trim().isEmpty()) {
-                    String first = accept[0].split(",")[0].trim();
-                    if (!first.startsWith(".")) {
-                        type = first;
-                    }
-                }
-                intent.setType(type);
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
-
-                try {
-                    filePicker.launch(Intent.createChooser(intent, "Pick a picture"));
-                    return true;
-                } catch (Exception e) {
-                    filePathCallback = null;
-                    callback.onReceiveValue(null);
-                    return false;
-                }
+                return pickFile(callback, params);
             }
         });
 
@@ -282,6 +502,10 @@ public class MainActivity extends ComponentActivity {
                     webView.evaluateJavascript("window.__launcherCloseSheet && window.__launcherCloseSheet();", null);
                     return;
                 }
+                if (currentSiteId != null) {
+                    hideSite(currentSiteId);
+                    return;
+                }
                 if (webView.canGoBack()) {
                     webView.goBack();
                     return;
@@ -301,7 +525,15 @@ public class MainActivity extends ComponentActivity {
     private void closeKeyboard() {
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) {
-            imm.hideSoftInputFromWindow(webView.getWindowToken(), 0);
+            imm.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
+        }
+        try {
+            if (currentSiteId != null) {
+                SiteEntry entry = siteViews.get(currentSiteId);
+                if (entry != null) entry.view.clearFocus();
+            }
+        } catch (Exception e) {
+            /* ignore */
         }
         webView.clearFocus();
     }
@@ -312,6 +544,7 @@ public class MainActivity extends ComponentActivity {
             filePathCallback.onReceiveValue(null);
             filePathCallback = null;
         }
+        for (String id : new ArrayList<>(siteViews.keySet())) destroySite(id);
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidLauncher");
             webView.destroy();

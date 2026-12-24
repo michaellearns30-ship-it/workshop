@@ -457,10 +457,11 @@ svg{display:block}
 'use strict';
 
 /* ============================================================
-   AI Launcher 1.1
+   AI Launcher 1.2
    Rows open real apps and real links. State lives in localStorage.
-   Inside the Android app, window.AndroidLauncher opens phone apps
-   and links. On the web page, links open in panes or a new tab.
+   Inside the Android app, window.AndroidLauncher opens phone apps and
+   shows links in launcher WebViews that stay loaded. On the web page,
+   links open in panes.
    ============================================================ */
 
 const STORE = 'aiLauncher.v2';
@@ -930,6 +931,55 @@ function nativeCall(method, arg, appId) {
   if (err) nativeFail(token, err);
 }
 
+/* Android launcher WebView: make it, show it, or show it again without a reload */
+function nativeOpenSite(a) {
+  if (typeof window.AndroidLauncher.openSite !== 'function') {
+    nativeCall('openUrl', a.url, a.id);
+    return;
+  }
+  const token = a.id + ':' + (++nativeSeq);
+  nativeTokens[token] = a.id;
+  setTimeout(() => { delete nativeTokens[token]; }, 6000);
+  let err = '';
+  try { err = String(window.AndroidLauncher.openSite(String(a.id), String(a.url || ''), token) || ''); }
+  catch (e) { err = 'The launcher could not open that page.'; }
+  if (err) nativeFail(token, err);
+}
+function nativeCloseSite(id) {
+  if (!NATIVE) return;
+  try { if (typeof window.AndroidLauncher.closeSite === 'function') window.AndroidLauncher.closeSite(String(id)); } catch (e) {}
+}
+function nativeCloseAllSites() {
+  if (!NATIVE) return;
+  try { if (typeof window.AndroidLauncher.closeAllSites === 'function') window.AndroidLauncher.closeAllSites(); } catch (e) {}
+}
+/* Android calls this when Back hides the open site and returns to the launcher list */
+window.__launcherPaneClosed = function(appId) {
+  if (!NATIVE) return;
+  const id = String(appId || '');
+  const L = state.layout;
+  let changed = false;
+  if (L.primary === id) { L.primary = null; changed = true; }
+  if (L.active === id) { L.active = null; changed = true; }
+  if (!changed) return;
+  save();
+  refresh();
+};
+/* Android calls this when a site page fails its first load */
+window.__launcherSiteFail = function(appId, msg) {
+  const id = String(appId || '');
+  const a = getApp(id);
+  if (a) {
+    dropRunning(id);
+    const L = state.layout;
+    if (L.primary === id) L.primary = null;
+    if (L.active === id) L.active = null;
+    save();
+    refresh();
+  }
+  if (msg) toast(msg);
+};
+
 function launchApp(id) {
   const a = getApp(id);
   if (!a) return;
@@ -943,9 +993,12 @@ function launchApp(id) {
   }
   if (!a.url) { toast('This app has no link. Edit it to add one.'); return; }
   if (NATIVE) {
+    const L = state.layout;
     addRunning(id);
+    L.primary = id;
+    L.active = id;
     save(); refresh();
-    nativeCall('openUrl', a.url, id);
+    nativeOpenSite(a);
     return;
   }
   openPane(id);
@@ -957,6 +1010,7 @@ function closeAll() {
   state.running = [];
   state.layout = emptyLayout();
   save();
+  nativeCloseAllSites();
   refresh();
   toast(n === 1 ? 'Closed 1 app' : 'Closed ' + n + ' apps');
 }
@@ -1068,6 +1122,7 @@ function doKill(id) {
   if (!a) return;
   const L = state.layout;
   dropRunning(id);
+  nativeCloseSite(id);
   if (L.float && L.float.appId === id) L.float = null;
   if (L.split) {
     if (L.primary === id) { L.primary = L.secondary; L.secondary = null; L.split = false; }
@@ -1475,6 +1530,7 @@ function deleteApp(id) {
   if (!a) return;
   state.apps = state.apps.filter(x => x.id !== id);
   dropRunning(id);
+  nativeCloseSite(id);
   const L = state.layout;
   if (L.float && L.float.appId === id) L.float = null;
   if (L.split) {
@@ -1735,6 +1791,8 @@ window.addEventListener('resize', () => { clampFloat(); updateStageLive(); });
 try { localStorage.removeItem(OLD_STORE); } catch (e) {}
 state = loadState();
 if (!state) state = seedState();
+/* In the Android app no site window is shown when the page starts, so no app is active. */
+if (NATIVE && state.layout && (state.layout.primary || state.layout.secondary || state.layout.float)) state.layout = emptyLayout();
 save();
 if (NATIVE) $('#app').classList.add('native');
 const phoneBtn = addEl('af-type-app');
@@ -1743,7 +1801,7 @@ if (!NATIVE) { const ph = addEl('af-phone'); if (ph) ph.hidden = true; }
 renderPresets();
 clampFloat();
 refresh();
-window.__launcher = { get state() { return state; }, version: '1.1', native: NATIVE };
+window.__launcher = { get state() { return state; }, version: '1.2', native: NATIVE };
 })();
 </script>
 </body>
