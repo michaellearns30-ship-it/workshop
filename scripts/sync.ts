@@ -1,7 +1,5 @@
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { gunzipSync } from 'node:zlib'
 import { normalizeWorkshop } from '../src/shared/model'
 import { renderWorkshopMarkdown } from '../src/shared/markdown'
 
@@ -32,21 +30,6 @@ for (const [relative, content] of Object.entries(files)) {
 const snapshot = JSON.stringify(workshop, null, 2) + '\n'
 mkdirSync(join(root, 'data'), { recursive: true })
 writeFileSync(join(root, 'data', 'workshop.json'), snapshot)
-
-// TEMPORARY Apps Hub publish helper. Remove this block and apps-build/ after the publish.
-const appsPartsDir = join(root, 'apps-build')
-const appsParts = existsSync(appsPartsDir)
-  ? readdirSync(appsPartsDir).filter((name) => name.startsWith('apps.part') && name.endsWith('.b64')).sort()
-  : []
-if (appsParts.length > 0) {
-  const packed = appsParts.map((name) => readFileSync(join(appsPartsDir, name), 'utf8').replace(/\s+/g, '')).join('')
-  const appsBytes = gunzipSync(Buffer.from(packed, 'base64'))
-  const appsFile = join(root, 'public', 'apps', 'index.html')
-  mkdirSync(dirname(appsFile), { recursive: true })
-  writeFileSync(appsFile, appsBytes)
-  execFileSync('git', ['add', 'public/apps/index.html'], { cwd: root, stdio: 'inherit' })
-  console.log(`Built public/apps/index.html (${appsBytes.length} bytes).`)
-}
 
 console.log(
   `Synced ${Object.keys(files).length} Markdown files and the saved copy for ${workshop.roles.length} benches and ${workshop.builds.length} builds.`,
