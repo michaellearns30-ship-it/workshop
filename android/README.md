@@ -18,7 +18,8 @@ The 1.0 and 1.1 builds, and the first 1.2 test build, used the debug key that Gr
 - Opens the page full screen in a WebView. No browser bars, no zoom controls, black background.
 - Bundles the page in the APK so it opens offline. Links still need the internet.
 - Tap a row to open the app inside the launcher. A web app or AI chat opens in its own launcher WebView with `AndroidLauncher.openSite(appId, url, token)`. A phone app opens with `AndroidLauncher.launchApp(pkg, token)`.
-- Each open web app has its own WebView. When you press Back, the WebView hides and the launcher list shows again. The app keeps running, so its page and login stay loaded. Tap the row again to show the same WebView without a reload.
+- The launcher WebView pane slides in from the right edge in 250 ms and covers all but an 84 dp strip of the launcher list on the left. The list stays drawn behind it, so the launcher background is visible on the left. The pane is never full screen.
+- Each open web app has its own WebView. When you press Back, or tap the strip of launcher on the left, the pane slides out to the right in 250 ms and the full list shows again. The app keeps running, so its page and login stay loaded. Tap the row again to slide the same WebView back in without a reload.
 - Running apps keep a green dot and the text "In background". The row X button calls `AndroidLauncher.closeSite(appId)` for a web app and clears the dot. "Close all" calls `AndroidLauncher.closeAllSites()` and clears every dot. Android decides the real lifetime of another app; the close button clears it in the launcher.
 - The launcher WebViews have JavaScript, DOM storage, cookies (also third party) and a file picker for uploads. They do not get the bridge. Some sign-in pages refuse to work inside any WebView; if that happens, open the site in the phone browser.
 - "My Apps" lists every app with Edit and Delete. Delete removes any app, including the default ones. The edit sheet changes the image, name, tab colour, link, MCP address and webhook, and has a Delete button.
@@ -27,7 +28,7 @@ The 1.0 and 1.1 builds, and the first 1.2 test build, used the debug key that Gr
 - `AndroidLauncher.setSheetOpen(open)` lets the back button close an open sheet first.
 - `AndroidLauncher.openUrl(url, token)` opens a link in the phone browser. The page uses it only when `openSite` is not there.
 - Adds a file chooser so the picture picker works inside the APK.
-- Back button: closes an open sheet if there is one, else hides the open launcher WebView and returns to the launcher list (the app stays loaded), else goes back in the page if it can, else closes the keyboard if it is open, else leaves the app.
+- Back button: closes an open sheet if there is one, else slides the open launcher WebView out to the right and returns to the launcher list (the app stays loaded), else goes back in the page if it can, else closes the keyboard if it is open, else leaves the app.
 - Keeps the status bar dark with light icons. The status bar is not hidden.
 - Uses only the INTERNET permission. The `<queries>` block in the manifest lets the launcher see apps that have a launcher icon (needed on Android 11 and later).
 
@@ -63,7 +64,7 @@ Needs JDK 17 and the Android SDK (platform 35, build-tools 35), and the fixed si
 
 `.github/workflows/build-apk.yml` runs on `ubuntu-latest` when `android/`, the launcher page, or the workflow changes, and on manual dispatch.
 
-It decodes the repo secret `AILAUNCHER_KEYSTORE_B64` into a temp PKCS12 file and signs both build types with it, using the password from the repo secret `AILAUNCHER_KEYSTORE_PASS`. It copies the page into assets and checks its sha256, makes sure the Gradle wrapper files are in the repo, runs `./gradlew assembleDebug`, checks the page hash inside the APK, uploads the artifact `ai-launcher-v1.2-apk`, sets the release title and notes to 1.2, and overwrites the release asset `ai-launcher-v1.0.apk` on tag `ai-launcher-v1.0` (same link as 1.0 and 1.1). Every build from now on uses the same key, so it installs as an update over the one before.
+It decodes the repo secret `AILAUNCHER_KEYSTORE_B64` into a temp PKCS12 file and signs both build types with it, using the password from the repo secret `AILAUNCHER_KEYSTORE_PASS`. It copies the page into assets and checks its sha256, makes sure the Gradle wrapper files are in the repo, runs `./gradlew assembleDebug`, checks the page hash inside the APK, uploads the artifact `ai-launcher-v1.2-apk`, sets the release title and notes to 1.2, and overwrites the release asset `ai-launcher-v1.0.apk` on tag `ai-launcher-v1.0` (same link as 1.0 and 1.1). Every build from now on uses the same key, so it installs as an update over the one before. The page is unchanged from the 1.2 page above; only the Android pane slide changed in this build.
 
 Download link for the phone:
 

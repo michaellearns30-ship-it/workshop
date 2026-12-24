@@ -97,7 +97,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Debug APK of AI Launcher (com.mike.ailauncher, version 1.2). Tap a row to open the app inside the launcher. Web links and AI chats open in a launcher window that stays loaded. Back returns to the launcher list and the app keeps running with a green dot. Row X and Close all close apps. Phone apps open on the phone. Add and delete any app in My Apps. Version 1.2 uses a new fixed signing key: if Android says the update did not install, uninstall the old AI Launcher once, then install this file again."
+          NOTES="Debug APK of AI Launcher (com.mike.ailauncher, version 1.2). Tap a row to open the app inside the launcher. A web link or AI chat slides in from the right in 250 ms, with a strip of the launcher list still showing on the left. Back, or a tap on that strip, slides it out to the right and the app stays loaded with a green dot. Row X and Close all close apps. Phone apps open on the phone. Add and delete any app in My Apps. Version 1.2 uses a new fixed signing key: if Android says the update did not install, uninstall the old AI Launcher once, then install this file again."
           cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/ai-launcher-v1.0.apk
           if ! gh release view ai-launcher-v1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create ai-launcher-v1.0 /tmp/ai-launcher-v1.0.apk \
