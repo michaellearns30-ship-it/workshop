@@ -1,27 +1,36 @@
-import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { normalizeWorkshop } from '../src/shared/model'
+import { renderWorkshopMarkdown } from '../src/shared/markdown'
 
 const root = process.cwd()
-const dir = 'launcher-build'
-const target = 'public/launcher/index.html'
-const prefix = 'launcher.part'
+const sourcePath = join(root, 'workshop.json')
 
-const files = existsSync(dir)
-  ? readdirSync(dir)
-      .filter((n) => n.startsWith(prefix) && n.endsWith('.b64'))
-      .sort()
-  : []
-
-if (files.length === 0) {
-  console.error('No chunks found in ' + dir)
+let workshop
+try {
+  workshop = normalizeWorkshop(JSON.parse(readFileSync(sourcePath, 'utf8')))
+} catch (error) {
+  console.error(`Could not read workshop.json: ${error instanceof Error ? error.message : String(error)}`)
   process.exit(1)
 }
 
-const b64 = files
-  .map((n) => readFileSync(dir + '/' + n, 'utf8').replace(/\s+/g, ''))
-  .join('')
-const buf = gunzipSync(Buffer.from(b64, 'base64'))
-writeFileSync(target, buf)
-execFileSync('git', ['add', target], { cwd: root, stdio: 'inherit' })
-console.log(`Assembled ${files.length} chunks -> ${target} (${buf.length} bytes)`)
+const files = renderWorkshopMarkdown(workshop)
+
+for (const dir of ['roles', 'builds']) {
+  rmSync(join(root, dir), { recursive: true, force: true })
+  mkdirSync(join(root, dir), { recursive: true })
+}
+
+for (const [relative, content] of Object.entries(files)) {
+  const target = join(root, relative)
+  mkdirSync(dirname(target), { recursive: true })
+  writeFileSync(target, content.endsWith('\n') ? content : content + '\n')
+}
+
+const snapshot = JSON.stringify(workshop, null, 2) + '\n'
+mkdirSync(join(root, 'data'), { recursive: true })
+writeFileSync(join(root, 'data', 'workshop.json'), snapshot)
+
+console.log(
+  `Synced ${Object.keys(files).length} Markdown files and the saved copy for ${workshop.roles.length} benches and ${workshop.builds.length} builds.`,
+)
