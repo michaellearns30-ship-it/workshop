@@ -14,12 +14,24 @@ android {
         versionName "1.2"
     }
 
+    signingConfigs {
+        launcher {
+            storeFile file(System.getenv('AILAUNCHER_KEYSTORE') ?: 'ailauncher.p12')
+            storePassword System.getenv('AILAUNCHER_KEYSTORE_PASS') ?: 'ailauncher'
+            keyAlias 'ailauncher'
+            keyPassword System.getenv('AILAUNCHER_KEYSTORE_PASS') ?: 'ailauncher'
+            storeType 'PKCS12'
+        }
+    }
+
     buildTypes {
         debug {
             minifyEnabled false
+            signingConfig signingConfigs.launcher
         }
         release {
             minifyEnabled false
+            signingConfig signingConfigs.launcher
         }
     }
 

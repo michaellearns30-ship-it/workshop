@@ -7,8 +7,11 @@ This is the Android app for the AI Launcher page. The page runs full screen in a
 - Version: 1.2 (versionCode 3, debug build)
 - Page inside the app: `app/src/main/assets/index.html`, copied from `public/launcher/index.html`
 - Page sha256: `3389315032779845605d44b21d7b8b38858ec3ff7c6105c3040e40c4d801067c`
+- Signing key: PKCS12, alias `ailauncher`, certificate sha256 `CC:4E:44:5A:2A:46:F3:36:93:2E:67:43:7E:C1:2B:12:AA:5B:97:6D:CA:45:84:5F:C4:9F:3E:9A:AE:14:64:13`
 
 Version 1.2 keeps web apps and AI chats inside the launcher. Version 1.1 sent every link to the phone browser, so nothing opened inside the launcher. Version 1.0 data on the phone is ignored; the app starts with five default AI chat links that can be deleted.
+
+The 1.0 and 1.1 builds, and the first 1.2 test build, used the debug key that Gradle makes on the build machine and then throws away. Each of those builds had a different key. Version 1.2 now uses one fixed key from the repo secrets, so every later build installs as an update over the one before. The key from the old builds is gone, so the old app must be uninstalled once before this build installs. Uninstalling removes the app data.
 
 ## What the app does
 
@@ -35,23 +38,24 @@ Version 1.2 keeps web apps and AI chats inside the launcher. Version 1.1 sent ev
 
 ## Build steps
 
-Needs JDK 17 and the Android SDK (platform 35, build-tools 35).
+Needs JDK 17 and the Android SDK (platform 35, build-tools 35), and the fixed signing key file.
 
-1. Copy the page into assets. It must be the exact file with the hash above.
+1. Put the PKCS12 key file on the build machine and set `AILAUNCHER_KEYSTORE` to its path and `AILAUNCHER_KEYSTORE_PASS` to its password. The alias in the key file is `ailauncher`. The key file is not in this repo; it is stored in the repo secret `AILAUNCHER_KEYSTORE_B64` as base64 text.
+2. Copy the page into assets. It must be the exact file with the hash above.
 
    ```
    cp public/launcher/index.html android/app/src/main/assets/index.html
    sha256sum android/app/src/main/assets/index.html
    ```
 
-2. Build the debug APK.
+3. Build the debug APK.
 
    ```
    cd android
    ./gradlew assembleDebug
    ```
 
-3. The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`.
+4. The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 `gradlew`, `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar` are created by the build workflow if they are missing. Run `gradle wrapper --gradle-version 8.9` once in `android/` to add them by hand.
 
@@ -59,7 +63,7 @@ Needs JDK 17 and the Android SDK (platform 35, build-tools 35).
 
 `.github/workflows/build-apk.yml` runs on `ubuntu-latest` when `android/`, the launcher page, or the workflow changes, and on manual dispatch.
 
-It copies the page into assets and checks its sha256, makes sure the Gradle wrapper files are in the repo, runs `./gradlew assembleDebug`, checks the page hash inside the APK, uploads the artifact `ai-launcher-v1.2-apk`, sets the release title and notes to 1.2, and overwrites the release asset `ai-launcher-v1.0.apk` on tag `ai-launcher-v1.0` (same link as 1.0 and 1.1). The debug build uses the same signing key on every run, so it installs as an update over 1.0 and 1.1.
+It decodes the repo secret `AILAUNCHER_KEYSTORE_B64` into a temp PKCS12 file and signs both build types with it, using the password from the repo secret `AILAUNCHER_KEYSTORE_PASS`. It copies the page into assets and checks its sha256, makes sure the Gradle wrapper files are in the repo, runs `./gradlew assembleDebug`, checks the page hash inside the APK, uploads the artifact `ai-launcher-v1.2-apk`, sets the release title and notes to 1.2, and overwrites the release asset `ai-launcher-v1.0.apk` on tag `ai-launcher-v1.0` (same link as 1.0 and 1.1). Every build from now on uses the same key, so it installs as an update over the one before.
 
 Download link for the phone:
 

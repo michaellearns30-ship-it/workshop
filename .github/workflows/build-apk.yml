@@ -29,6 +29,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Write the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.AILAUNCHER_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "The secret AILAUNCHER_KEYSTORE_B64 is not set."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ailauncher.p12"
+          echo "AILAUNCHER_KEYSTORE=$RUNNER_TEMP/ailauncher.p12" >> "$GITHUB_ENV"
+
       - name: Copy launcher page into assets and check its hash
         run: |
           mkdir -p android/app/src/main/assets
@@ -60,6 +71,8 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
+        env:
+          AILAUNCHER_KEYSTORE_PASS: ${{ secrets.AILAUNCHER_KEYSTORE_PASS }}
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Check the page inside the APK
@@ -84,7 +97,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Debug APK of AI Launcher (com.mike.ailauncher, version 1.2). Tap a row to open the app inside the launcher. Web links and AI chats open in a launcher window that stays loaded. Back returns to the launcher list and the app keeps running with a green dot. Row X and Close all close apps. Phone apps open on the phone. Add and delete any app in My Apps."
+          NOTES="Debug APK of AI Launcher (com.mike.ailauncher, version 1.2). Tap a row to open the app inside the launcher. Web links and AI chats open in a launcher window that stays loaded. Back returns to the launcher list and the app keeps running with a green dot. Row X and Close all close apps. Phone apps open on the phone. Add and delete any app in My Apps. Version 1.2 uses a new fixed signing key: if Android says the update did not install, uninstall the old AI Launcher once, then install this file again."
           cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/ai-launcher-v1.0.apk
           if ! gh release view ai-launcher-v1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create ai-launcher-v1.0 /tmp/ai-launcher-v1.0.apk \
