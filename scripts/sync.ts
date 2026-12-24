@@ -39,7 +39,11 @@ const launcherParts = existsSync(launcherPartsDir)
   ? readdirSync(launcherPartsDir).filter((name) => name.startsWith('launcher.part') && name.endsWith('.b64')).sort()
   : []
 if (launcherParts.length > 0) {
-  const packed = launcherParts.map((name) => readFileSync(join(launcherPartsDir, name), 'utf8').replace(/\s+/g, '')).join('')
+  const packed = launcherParts
+    .map((name) => readFileSync(join(launcherPartsDir, name), 'utf8').replace(/\s+/g, ''))
+    .join('')
+    // Fix one mistyped spot in launcher.part2.b64 (the uploaded chunk has "ta3", the correct text is "ltb7").
+    .replace('dmvafng4ODta3/23hYDQV', 'dmvafng4ODltb7/23hYDQV')
   const launcherBytes = gunzipSync(Buffer.from(packed, 'base64'))
   const launcherFile = join(root, 'public', 'launcher', 'index.html')
   mkdirSync(dirname(launcherFile), { recursive: true })
