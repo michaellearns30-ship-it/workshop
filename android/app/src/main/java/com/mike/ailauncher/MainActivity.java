@@ -9,10 +9,12 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -46,10 +48,16 @@ public class MainActivity extends ComponentActivity {
     private static final int BG = Color.parseColor("#000000");
     private static final String START_URL = "file:///android_asset/index.html";
 
+    private static final int PANE_MS = 250;
+    private static final int STRIP_DP = 84;
+
     private FrameLayout root;
     private WebView webView;
+    private View stripCatcher;
+    private int stripPx = 0;
     private ValueCallback<Uri[]> filePathCallback;
     private boolean keyboardOpen = false;
+    private boolean siteLeaving = false;
     private volatile boolean sheetOpen = false;
 
     /* One WebView for each open web app. Hidden ones keep running in the background. */
@@ -60,6 +68,7 @@ public class MainActivity extends ComponentActivity {
     }
     private final Map<String, SiteEntry> siteViews = new LinkedHashMap<>();
     private String currentSiteId = null;
+    private int paneAnimSeq = 0;
 
     private final ActivityResultLauncher<Intent> filePicker =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -238,8 +247,11 @@ public class MainActivity extends ComponentActivity {
             }
             entry = new SiteEntry(view);
             siteViews.put(id, entry);
-            root.addView(view, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            lp.leftMargin = stripPx;
+            lp.gravity = Gravity.START | Gravity.TOP;
+            root.addView(view, lp);
             try {
                 view.loadUrl(url);
             } catch (Exception e) {
@@ -249,29 +261,68 @@ public class MainActivity extends ComponentActivity {
             }
         }
         currentSiteId = id;
+        siteLeaving = false;
+        paneAnimSeq++;
         for (Map.Entry<String, SiteEntry> e : siteViews.entrySet()) {
-            e.getValue().view.setVisibility(e.getKey().equals(id) ? View.VISIBLE : View.GONE);
+            View v = e.getValue().view;
+            v.animate().cancel();
+            if (e.getKey().equals(id)) {
+                v.setVisibility(View.VISIBLE);
+            } else {
+                v.setVisibility(View.GONE);
+                v.setTranslationX(0f);
+            }
         }
+        final WebView pane = entry.view;
+        /* Start off the right edge, then slide in to cover all but the strip on the left. */
+        pane.setTranslationX(Math.max(0, root.getWidth() - stripPx));
+        pane.bringToFront();
+        if (stripCatcher != null) stripCatcher.setVisibility(View.VISIBLE);
+        pane.animate().translationX(0f)
+                .setDuration(PANE_MS)
+                .setInterpolator(new DecelerateInterpolator(2f))
+                .start();
         keyboardOpen = false;
         closeKeyboard();
-        entry.view.bringToFront();
-        entry.view.requestFocus();
+        pane.requestFocus();
     }
 
     private void hideSite(final String id) {
         if (id == null || id.isEmpty()) return;
-        SiteEntry entry = siteViews.get(id);
-        if (entry != null) entry.view.setVisibility(View.GONE);
+        final SiteEntry entry = siteViews.get(id);
         if (id.equals(currentSiteId)) currentSiteId = null;
         if (keyboardOpen) closeKeyboard();
-        if (webView != null) {
-            webView.requestFocus();
-            try {
-                webView.evaluateJavascript("window.__launcherPaneClosed && window.__launcherPaneClosed("
-                        + JSONObject.quote(id) + ");", null);
-            } catch (Exception e) {
-                /* ignore */
-            }
+        if (entry == null) {
+            if (stripCatcher != null) stripCatcher.setVisibility(View.GONE);
+            notifyPaneClosed(id);
+            return;
+        }
+        final int seq = ++paneAnimSeq;
+        siteLeaving = true;
+        final WebView pane = entry.view;
+        pane.animate().cancel();
+        pane.animate().translationX(Math.max(0, root.getWidth() - stripPx))
+                .setDuration(PANE_MS)
+                .setInterpolator(new DecelerateInterpolator(2f))
+                .withEndAction(() -> {
+                    if (seq != paneAnimSeq) return;
+                    siteLeaving = false;
+                    pane.setVisibility(View.GONE);
+                    pane.setTranslationX(0f);
+                    if (stripCatcher != null) stripCatcher.setVisibility(View.GONE);
+                    if (webView != null) webView.requestFocus();
+                    notifyPaneClosed(id);
+                })
+                .start();
+    }
+
+    private void notifyPaneClosed(final String id) {
+        if (webView == null) return;
+        try {
+            webView.evaluateJavascript("window.__launcherPaneClosed && window.__launcherPaneClosed("
+                    + JSONObject.quote(id) + ");", null);
+        } catch (Exception e) {
+            /* ignore */
         }
     }
 
@@ -279,7 +330,9 @@ public class MainActivity extends ComponentActivity {
         if (id == null || id.isEmpty()) return;
         SiteEntry entry = siteViews.remove(id);
         if (entry != null) {
+            paneAnimSeq++;
             try {
+                entry.view.animate().cancel();
                 root.removeView(entry.view);
                 entry.view.stopLoading();
                 entry.view.destroy();
@@ -289,6 +342,8 @@ public class MainActivity extends ComponentActivity {
         }
         if (id.equals(currentSiteId)) {
             currentSiteId = null;
+            siteLeaving = false;
+            if (stripCatcher != null) stripCatcher.setVisibility(View.GONE);
             if (keyboardOpen) closeKeyboard();
             if (webView != null) webView.requestFocus();
         }
@@ -431,12 +486,27 @@ public class MainActivity extends ComponentActivity {
 
         root = new FrameLayout(this);
         root.setBackgroundColor(BG);
+        stripPx = Math.round(STRIP_DP * getResources().getDisplayMetrics().density);
 
         webView = new WebView(this);
         webView.setBackgroundColor(BG);
         webView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(webView);
+
+        /* The strip of launcher that stays visible on the left while an app pane is open. */
+        stripCatcher = new View(this);
+        stripCatcher.setBackgroundColor(Color.TRANSPARENT);
+        stripCatcher.setClickable(true);
+        stripCatcher.setVisibility(View.GONE);
+        FrameLayout.LayoutParams stripLp = new FrameLayout.LayoutParams(
+                stripPx, ViewGroup.LayoutParams.MATCH_PARENT);
+        stripLp.gravity = Gravity.START | Gravity.TOP;
+        root.addView(stripCatcher, stripLp);
+        stripCatcher.setOnClickListener(v -> {
+            if (currentSiteId != null) hideSite(currentSiteId);
+        });
+
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -502,6 +572,7 @@ public class MainActivity extends ComponentActivity {
                     webView.evaluateJavascript("window.__launcherCloseSheet && window.__launcherCloseSheet();", null);
                     return;
                 }
+                if (siteLeaving) return;
                 if (currentSiteId != null) {
                     hideSite(currentSiteId);
                     return;
