@@ -1,0 +1,95 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'public/launcher/index.html'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Copy launcher page into assets and check its hash
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp public/launcher/index.html android/app/src/main/assets/index.html
+          echo "d109b48c676d6aea76b3a385cfd9aac44abc472fddbfb1d016b71c330e0c7d25  android/app/src/main/assets/index.html" | sha256sum -c -
+
+      - name: Ensure Gradle wrapper
+        working-directory: android
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ] || [ ! -f gradlew ]; then
+            curl -sSLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+            unzip -q /tmp/gradle.zip -d /tmp/gradledist
+            /tmp/gradledist/gradle-8.9/bin/gradle wrapper --gradle-version 8.9 --distribution-type bin
+          fi
+          chmod +x gradlew
+
+      - name: Commit the page asset and wrapper when missing
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/app/src/main/assets/index.html android/gradlew android/gradlew.bat android/gradle/wrapper
+          if git diff --cached --quiet; then
+            echo "Page asset and wrapper already in the repo."
+          else
+            git commit -m "Sync launcher page asset and Gradle wrapper"
+            git pull --rebase origin main || true
+            git push origin HEAD:main || true
+          fi
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Check the page inside the APK
+        run: |
+          unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/index.html | sha256sum
+          unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/index.html | sha256sum | grep -q '^d109b48c676d6aea76b3a385cfd9aac44abc472fddbfb1d016b71c330e0c7d25 '
+
+      - name: Report APK size and hash
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          ls -l "$APK"
+          sha256sum "$APK"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-launcher-v1.0-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish release asset
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/ai-launcher-v1.0.apk
+          if ! gh release view ai-launcher-v1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create ai-launcher-v1.0 /tmp/ai-launcher-v1.0.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "AI Launcher 1.0" \
+              --notes "Debug APK of AI Launcher (com.mike.ailauncher, version 1.0). It wraps the launcher simulator page. The AI replies are fake and the SIMULATOR tag stays."
+          fi
+          gh release upload ai-launcher-v1.0 /tmp/ai-launcher-v1.0.apk --repo "$GITHUB_REPOSITORY" --clobber
