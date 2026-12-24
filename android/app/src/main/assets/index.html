@@ -1,0 +1,2028 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d13">
+<title>AI Launcher · Simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234a86ff'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='%230b1020'/%3E%3C/svg%3E">
+<style>
+:root{
+  --s0:#000000; --s1:#0a0a0a; --s2:#141414; --s3:#1e1e1e; --s4:#282828;
+  --bg:#000000; --bg2:#000000; --panel:#0a0a0a; --panel2:#141414; --head:#141414;
+  --line:rgba(255,255,255,.12); --line2:rgba(255,255,255,.2);
+  --text:#e9edf5; --muted:#9aa4b8; --dim:#7c8699;
+  --green:#34d17b; --blue:#3b7bff; --blue2:#2f66f0; --amber:#f5b04c; --violet:#a78bfa;
+  --ring:#000000;
+  --r:0px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#000000;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;line-height:1.3;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{display:block}
+[hidden]{display:none!important}
+
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;background:#000000}
+
+/* top bar */
+.topbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(7px + env(safe-area-inset-top)) 10px 6px 11px;background:#000000;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:6px;min-width:0}
+.brand-mark{width:17px;height:17px;border-radius:0;background:linear-gradient(135deg,#5b9bff,#8b5cf6);box-shadow:0 0 0 1px rgba(255,255,255,.16) inset,0 4px 12px rgba(74,134,255,.45);flex:0 0 auto;position:relative}
+.brand-mark::after{content:"";position:absolute;inset:5px;border-radius:0;background:#0b1020;opacity:.85}
+.brand-name{font-size:13.5px;font-weight:750;letter-spacing:.1px;white-space:nowrap}
+.tag-sim{font-size:8.5px;font-weight:750;letter-spacing:.9px;text-transform:uppercase;padding:2px 6px;border-radius:0;background:rgba(59,123,255,.16);border:1px solid rgba(94,144,255,.4);color:#a9c6ff;white-space:nowrap}
+.reset-btn{flex:0 0 auto;font-size:10.5px;font-weight:650;padding:5px 10px;border-radius:0;background:var(--s2);border:1px solid var(--line2);color:#c8d0de}
+.reset-btn:active{background:var(--s3)}
+
+/* workspace */
+.workspace{flex:1 1 auto;min-height:0;display:flex;padding:0 0 0 0}
+
+/* rail */
+.rail{flex:0 0 33.5%;width:33.5%;max-width:158px;min-width:116px;min-height:0;display:flex;flex-direction:column;gap:6px;padding:5px 4px 8px 6px}
+.search-pill{flex:0 0 auto;display:flex;align-items:center;gap:5px;height:31px;border-radius:0;background:var(--s2);border:1px solid var(--line);padding:0 8px}
+.search-pill svg{width:12px;height:12px;color:var(--dim);flex:0 0 auto}
+.search-pill input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:11px;color:var(--text);padding:0}
+.search-pill input::placeholder{color:var(--dim)}
+.search-pill input::-webkit-search-cancel-button{display:none}
+
+.plug-card{flex:0 0 auto;border-radius:0;background:var(--s2);border:1px solid var(--line);padding:7px 6px 7px}
+.plug-head{display:flex;align-items:baseline;justify-content:space-between;gap:3px;padding:0 2px 6px;min-width:0}
+.plug-title{font-size:10.5px;font-weight:750;white-space:nowrap}
+.plug-sub{font-size:7.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.1px}
+.plug-sub .ok{color:#57d68f;font-weight:700}
+.plug-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 3px}
+.plug{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;padding:2px 0 1px;border-radius:0;min-width:0}
+.plug:active .plug-ico{transform:scale(.93)}
+.plug-ico{width:34px;height:34px;border-radius:0;display:grid;place-items:center;font-size:15px;line-height:1;border:1px solid var(--line2);transition:transform .12s,background .15s}
+.plug[data-plugin="images"] .plug-ico{background:radial-gradient(circle at 30% 25%,#2c4b8f,#1a2a52)}
+.plug[data-plugin="notes"] .plug-ico{background:radial-gradient(circle at 30% 25%,#8a5a1f,#4a3010)}
+.plug[data-plugin="drive"] .plug-ico{background:radial-gradient(circle at 30% 25%,#1f7a5a,#0f3d2e)}
+.plug[data-plugin="links"] .plug-ico{background:radial-gradient(circle at 30% 25%,#5b3d9a,#2c1f52)}
+.plug-lbl{font-size:8.5px;font-weight:650;color:#b9c3d4;letter-spacing:.1px}
+
+.app-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:2px;padding:1px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.app-list::-webkit-scrollbar{display:none}
+.row-wrap{display:flex;align-items:stretch;flex:0 0 auto;min-width:0;border:1px solid transparent;background:transparent}
+.row-wrap.on{background:var(--s1);border-color:var(--line)}
+.row-wrap.sel{background:var(--s2);border-color:rgba(94,144,255,.48)}
+.tabbar{flex:0 0 3px;width:3px;align-self:stretch;background:var(--tab,#3b7bff)}
+.row-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0;border:0;background:transparent;border-radius:0;padding:4px 6px 2px 5px;text-align:left;min-height:32px}
+.row:active{background:rgba(255,255,255,.06)}
+.row-acts{display:flex;justify-content:flex-end;padding:0}
+.ra{flex:0 0 auto;width:25px;height:21px;border:0;border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--s2);color:#a6b1c4;display:grid;place-items:center;padding:0;border-radius:0}
+.row-wrap.sel .ra{background:var(--s3)}
+.ra svg{width:12px;height:12px}
+.ra:active{background:var(--s4);color:#fff}
+.ra.ra-x{color:#8a94a8}
+.ra.ra-x svg{width:10px;height:10px}
+.face{position:relative;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;flex:0 0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.16) inset,0 2px 6px rgba(0,0,0,.4);font-weight:700;background-size:cover;background-position:center}
+.row .face{width:26px;height:26px;font-size:13px}
+.face .dot{position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--ring)}
+.pane .face .dot{box-shadow:0 0 0 2px var(--head)}
+.who{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.rname{display:flex;align-items:center;gap:3px;min-width:0}
+.nm{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.1px}
+.mcp-badge{flex:0 0 auto;font-size:6.5px;font-weight:800;letter-spacing:.5px;padding:1px 3px;border-radius:0;background:rgba(167,139,250,.2);border:1px solid rgba(167,139,250,.5);color:#c9b8ff;line-height:1.25}
+.st{font-size:8.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim);display:block}
+.st .age{color:#9aa4b8;font-weight:600}
+.st.st-active{color:var(--green);font-weight:700}
+.st.st-bg{color:var(--green);font-weight:650}
+.st.st-off{color:var(--dim)}
+.no-res{font-size:10px;color:var(--dim);padding:10px 4px;text-align:center}
+
+.add-app{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:36px;border-radius:0;border:1px dashed rgba(255,255,255,.2);background:transparent;color:#c2cbdb;font-size:10.5px;font-weight:650}
+.add-app:active{background:rgba(255,255,255,.08)}
+.add-app .plus{font-size:14px;line-height:1;font-weight:600;color:#9ec0ff}
+
+/* stage */
+.stage{position:relative;flex:1 1 auto;min-width:0;margin:5px 6px 6px 2px;border-radius:0;border:1px solid var(--line);overflow:hidden;background:#000000}
+.stage-empty{position:absolute;inset:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px 14px;border:1px dashed rgba(255,255,255,.16);border-radius:0;color:var(--muted)}
+.stage-empty .se-ico{width:44px;height:44px;border-radius:0;display:grid;place-items:center;background:var(--s1);border:1px solid var(--line2);color:#9ec0ff}
+.stage-empty .se-ico svg{width:20px;height:20px}
+.stage-empty b{font-size:12.5px;color:var(--text)}
+.stage-empty p{margin:0;font-size:10.5px;line-height:1.4;max-width:170px}
+.stage-empty .se-open{margin-top:2px;border:0;border-radius:0;padding:7px 13px;font-size:11px;font-weight:700;background:linear-gradient(180deg,#4a86ff,#2f66f0);color:#fff}
+
+.stage-panes{position:absolute;inset:6px;display:flex;flex-direction:column;min-height:0;gap:0}
+.stage-panes.split .pane.top{flex:0 0 calc((100% - 14px) * var(--split,.5))}
+.stage-panes.split .pane.bottom{flex:1 1 0}
+.split-handle{flex:0 0 14px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:row-resize}
+.grip-pill{width:44px;height:5px;border-radius:0;background:rgba(255,255,255,.2);transition:background .15s,width .15s}
+.split-handle:active .grip-pill,.split-handle.on .grip-pill{background:rgba(120,165,255,.8);width:58px}
+
+/* panes: step 1 body, step 2 header, soft wash at the top of each */
+.pane{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;background:linear-gradient(180deg,rgba(255,255,255,.055) 0%,rgba(255,255,255,0) 32%),var(--s1);border:1px solid var(--line2);border-radius:0;overflow:hidden;flex:1 1 auto}
+.pane.act{border-color:rgba(94,144,255,.7);box-shadow:none}
+.pane-head{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:5px;min-height:43px;padding:6px 5px 6px 7px;background:linear-gradient(180deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,0) 75%),var(--s2);border-bottom:1px solid var(--line2);min-width:0}
+.pane-head::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tab,var(--s2))}
+.pane-head .face{width:25px;height:25px;font-size:12.5px}
+.pane-head .who{gap:0}
+.pane-head .nm{font-size:11.5px}
+.presence{display:inline-flex;align-items:center;gap:3px;font-size:8.5px;font-weight:700;color:var(--green);letter-spacing:.2px;white-space:nowrap}
+.presence::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 6px rgba(52,209,123,.8)}
+.win{display:flex;align-items:center;gap:0;margin-left:auto;flex:0 0 auto}
+.wbtn{width:25px;height:25px;border:0;background:transparent;border-radius:0;color:#9aa4b8;display:grid;place-items:center;padding:0;flex:0 0 auto}
+.wbtn svg{width:13.5px;height:13.5px}
+.wbtn:active{background:rgba(255,255,255,.14);color:#fff}
+.wbtn.on{color:#a9c6ff;background:rgba(74,134,255,.22)}
+
+/* chat */
+.chat{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:5px;padding:8px 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chat::-webkit-scrollbar{display:none}
+.chat-empty{margin:auto;text-align:center;font-size:10.5px;color:var(--muted);padding:8px 6px;line-height:1.45}
+.chat-empty .simhint{display:block;margin-top:3px;font-size:8.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--dim);font-weight:700}
+.msg{max-width:92%;padding:5px 8px 5px;border-radius:0;font-size:11.5px;line-height:1.38;overflow-wrap:anywhere;flex:0 0 auto}
+.msg .txt{white-space:pre-wrap}
+.msg.in{align-self:flex-start;background:var(--s3);color:#e6eaf2;border:1px solid var(--line2)}
+.msg.out{align-self:flex-end;background:linear-gradient(180deg,#3d7dff,#2d63ee);color:#fff;border:1px solid rgba(140,178,255,.5)}
+.simlabel{display:block;font-size:7.5px;font-weight:800;letter-spacing:.65px;text-transform:uppercase;color:#a8bad6;margin-bottom:2px}
+.msg .meta{display:flex;justify-content:flex-end;align-items:center;gap:3px;font-size:8px;opacity:.86;margin-top:2px;line-height:1}
+.ticks{font-size:8.5px;letter-spacing:-1px;font-weight:700;opacity:.9}
+.ticks.read{color:#e4eeff;opacity:1}
+.typing .dots{display:inline-flex;gap:3px;padding:2px 0 1px}
+.typing .dots i{width:5px;height:5px;border-radius:50%;background:#a9b8d2;animation:bob 1s infinite ease-in-out}
+.typing .dots i:nth-child(2){animation-delay:.15s}
+.typing .dots i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-3px);opacity:1}}
+.bchips{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 4px}
+.bchip{display:inline-flex;align-items:center;gap:3px;max-width:100%;background:rgba(255,255,255,.19);border-radius:0;padding:2px 6px 2px 5px;font-size:9.5px;font-weight:650}
+.bchip i{font-style:normal;font-size:10px;line-height:1}
+.bchip .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* composer: step 2 bar with a black input */
+.composer{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;padding:6px;border-top:1px solid var(--line2);background:var(--s2)}
+.dchips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;background:#1b2947;border:1px solid rgba(94,144,255,.45);color:#cfe0ff;border-radius:0;padding:2px 3px 2px 7px;font-size:9.5px;font-weight:650}
+.chip i{font-style:normal;font-size:10.5px;line-height:1}
+.chip .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx{flex:0 0 auto;width:17px;height:17px;border-radius:0;border:0;background:rgba(255,255,255,.12);color:#cfe0ff;display:grid;place-items:center;padding:0}
+.cx svg{width:8px;height:8px}
+.crow{display:flex;align-items:center;gap:4px;min-width:0}
+.cbtn{flex:0 0 auto;width:28px;height:30px;border-radius:0;border:1px solid var(--line2);background:var(--s3);color:#c2cde0;display:grid;place-items:center;padding:0}
+.cbtn svg{width:14px;height:14px}
+.cbtn:active{background:var(--s4);color:#fff}
+.cinput{flex:1 1 auto;min-width:0;width:0;height:30px;border-radius:0;border:1px solid var(--line2);background:#000000;padding:0 9px;font-size:11.5px;outline:none;color:var(--text)}
+.cinput::placeholder{color:var(--dim)}
+.cinput:focus{border-color:rgba(94,144,255,.85);box-shadow:0 0 0 1px rgba(74,134,255,.3)}
+.send{flex:0 0 auto;height:30px;padding:0 9px;border-radius:0;border:0;background:linear-gradient(180deg,#4a86ff,#2f66f0);color:#fff;font-size:10.5px;font-weight:750;letter-spacing:.1px}
+.send:active{filter:brightness(1.12)}
+.send:disabled{opacity:.38;filter:none}
+
+/* floating pane: step 3 body, step 4 header and composer */
+.pane.float{position:absolute;z-index:30;flex:none;border-radius:0;border:1px solid rgba(255,255,255,.26);background:linear-gradient(180deg,rgba(255,255,255,.055) 0%,rgba(255,255,255,0) 32%),var(--s3);box-shadow:0 20px 44px rgba(0,0,0,.75)}
+.pane.float.act{border-color:rgba(94,144,255,.85);box-shadow:0 20px 44px rgba(0,0,0,.75),0 0 0 1px rgba(74,134,255,.45)}
+.pane.float .pane-head{background:linear-gradient(180deg,rgba(255,255,255,.045) 0%,rgba(255,255,255,0) 75%),var(--s4)}
+.pane.float .composer{background:var(--s4)}
+.pane.float .msg.in{background:var(--s4);border-color:var(--line2)}
+.float .pane-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-height:39px;padding:5px 4px 5px 5px;gap:4px}
+.float .pane-head .face{width:22px;height:22px;font-size:11.5px}
+.float .pane-head .nm{font-size:10.5px}
+.float .presence{font-size:7.5px}
+.float .wbtn{width:24px;height:24px}
+.float .chat{padding:6px}
+.float .msg{font-size:10.5px;max-width:94%}
+.float .simlabel{font-size:7px}
+.float .composer{padding:5px;gap:4px}
+.float .cbtn{width:26px;height:28px}
+.float .cinput{height:28px;font-size:10.5px}
+.float .send{height:28px;padding:0 8px;font-size:10px}
+.drag-grip{width:9px;height:16px;flex:0 0 auto;color:#8a94a8;display:grid;place-items:center}
+.drag-grip svg{width:9px;height:16px}
+.pane.float.dragging .pane-head{cursor:grabbing}
+
+/* saved site pane */
+.site-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.urlbar{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:5px 6px;background:var(--s2);border-bottom:1px solid var(--line2)}
+.urlpill{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:5px;height:27px;padding:0 9px;border-radius:0;background:#000000;border:1px solid var(--line2);font-size:9.5px;color:#b3bdd0}
+.urlpill svg{width:10px;height:10px;flex:0 0 auto;color:#7fd6a2}
+.urlpill .u{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urlopen{flex:0 0 auto;width:27px;height:27px;border-radius:0;border:1px solid var(--line2);background:var(--s3);color:#a9c6ff;display:grid;place-items:center;text-decoration:none}
+.urlopen svg{width:13px;height:13px}
+.urlopen:active{background:var(--s4)}
+.frame-wrap{position:relative;flex:1 1 auto;min-height:0;background:#000000}
+.frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.frame-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;font-size:10.5px;color:var(--muted);background:#000000;z-index:1}
+.spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:#6ea0ff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.frame-fail{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px 12px;background:#000000}
+.ff-ico{width:38px;height:38px;border-radius:0;display:grid;place-items:center;background:rgba(245,176,76,.14);border:1px solid rgba(245,176,76,.4);color:#f5b04c;margin-bottom:2px}
+.ff-ico svg{width:18px;height:18px}
+.ff-title{font-size:11.5px;font-weight:750}
+.ff-text{font-size:10px;line-height:1.4;color:var(--muted);max-width:190px}
+.ff-open{display:inline-block;margin-top:4px;border-radius:0;padding:8px 14px;font-size:11px;font-weight:750;color:#fff;text-decoration:none;background:linear-gradient(180deg,#4a86ff,#2f66f0)}
+
+/* sheets: step 4 */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);opacity:0;pointer-events:none;transition:opacity .22s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:88dvh;max-height:88vh;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(180deg,rgba(255,255,255,.055) 0%,rgba(255,255,255,0) 22%),var(--s4);border-top:1px solid var(--line2);border-radius:0;box-shadow:0 -22px 60px rgba(0,0,0,.8);padding:0 14px calc(16px + env(safe-area-inset-bottom));transform:translateY(104%);transition:transform .26s cubic-bezier(.2,.85,.25,1);visibility:hidden;scrollbar-width:none}
+.sheet::-webkit-scrollbar{display:none}
+.sheet.open{transform:none;visibility:visible}
+.grip{width:40px;height:4px;border-radius:0;background:rgba(255,255,255,.28);margin:8px auto 6px}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:2px 0 8px}
+.sheet-title{font-size:15px;font-weight:780;letter-spacing:.1px}
+.sheet-sub{font-size:10.5px;color:var(--muted);margin:-4px 0 9px;line-height:1.4}
+.sheet-head .grow{flex:1}
+.icon-btn{flex:0 0 auto;width:30px;height:30px;border-radius:0;border:1px solid var(--line2);background:var(--s3);color:#d5dbe6;display:grid;place-items:center;padding:0}
+.icon-btn svg{width:12px;height:12px}
+.icon-btn:active{background:var(--s2)}
+.icon-btn.accent{background:rgba(74,134,255,.22);border-color:rgba(94,144,255,.6);color:#bcd4ff}
+
+/* add-app form */
+.field{display:flex;flex-direction:column;gap:4px;margin-top:9px}
+.field>label,.field .lab{font-size:9.5px;font-weight:750;letter-spacing:.65px;text-transform:uppercase;color:var(--muted)}
+.field .opt{text-transform:none;letter-spacing:0;font-weight:500;color:var(--dim);font-size:9.5px}
+.inp{width:100%;height:40px;border-radius:0;border:1px solid var(--line2);background:#000000;padding:0 11px;font-size:13px;outline:none;color:var(--text)}
+.inp::placeholder{color:var(--dim)}
+.inp:focus{border-color:rgba(94,144,255,.9);box-shadow:0 0 0 1px rgba(74,134,255,.3)}
+textarea.inp{height:64px;padding:9px 11px;resize:none;line-height:1.4;font-size:12.5px}
+.seg{display:flex;gap:3px;padding:3px;border-radius:0;background:#000000;border:1px solid var(--line2)}
+.seg button{flex:1;height:33px;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700}
+.seg button.on{background:#26375a;color:#fff}
+.two-col{display:flex;gap:8px}
+.two-col .field{flex:1;min-width:0}
+.face-row{display:flex;align-items:center;gap:8px}
+.face-prev{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex:0 0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.22) inset}
+.face-in{width:62px;height:40px;text-align:center;font-size:18px;padding:0}
+.swatches{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.sw{width:25px;height:25px;border-radius:0;border:0;padding:0;box-shadow:0 0 0 1px rgba(255,255,255,.26) inset}
+.sw.on{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(74,134,255,.7)}
+.form-err{min-height:15px;margin-top:7px;font-size:11px;color:#ff9a9a}
+.sheet-actions{display:flex;gap:8px;margin-top:8px}
+.btn{height:43px;border-radius:0;border:1px solid var(--line2);background:var(--s3);font-size:13px;font-weight:750;color:var(--text);flex:1;padding:0 10px}
+.btn:active{filter:brightness(1.15)}
+.btn.primary{flex:1.6;border:0;background:linear-gradient(180deg,#4a86ff,#2f66f0)}
+.btn.danger{flex:1.6;border:0;background:linear-gradient(180deg,#ff5f6d,#e0384a)}
+
+/* plugin sheet: items sit one step under the sheet with a 1px border */
+.plist{display:flex;flex-direction:column;gap:7px}
+.pitem{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:1px solid var(--line2);background:var(--s3);border-radius:0;padding:9px 10px;min-height:48px}
+.pitem:active{background:var(--s2)}
+.pitem .pi-ico{flex:0 0 auto;width:32px;height:32px;border-radius:0;display:grid;place-items:center;font-size:15px;background:var(--s4);border:1px solid var(--line2)}
+.pitem .pi-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.pitem .pi-txt b{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem .pi-txt span{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem .pi-go{flex:0 0 auto;color:#8a94a8;font-size:13px}
+.thumb-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.thumb{position:relative;border:1px solid var(--line2);border-radius:0;padding:0;aspect-ratio:1.22;overflow:hidden;display:block;text-align:left}
+.thumb:active{filter:brightness(1.12)}
+.thumb .ttag{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;font-size:10px;font-weight:700;color:#fff;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.66));text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.thumb .tico{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:0;background:rgba(0,0,0,.62);border:1px solid var(--line2);display:grid;place-items:center;font-size:11px}
+.nitem{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:1px solid var(--line2);background:var(--s3);border-radius:0;padding:9px 11px}
+.nitem:active{background:var(--s2)}
+.nitem b{font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px}
+.nitem span{font-size:11px;color:#bcc5d6;line-height:1.42;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.doccard{border:1px solid var(--line2);background:var(--s3);border-radius:0;padding:10px;display:flex;flex-direction:column;gap:8px;width:100%;text-align:left}
+.doccard:active{background:var(--s2)}
+.docsheet{background:#000000;color:var(--text);border:1px solid var(--line2);border-radius:0;padding:12px 12px 10px}
+.docsheet .dh{font-size:12px;font-weight:800;letter-spacing:.1px;margin-bottom:5px}
+.docsheet .dl{height:5px;border-radius:0;background:#2c2c2c;margin:4px 0}
+.docsheet .dl.s{width:62%}
+.docsheet .dl.m{width:86%}
+.docrow{display:flex;align-items:center;gap:7px}
+.docrow .dname{font-size:11.5px;font-weight:700}
+.docrow .dmeta{font-size:9.5px;color:var(--muted)}
+
+/* mini form / add your own */
+.panel-box{margin-top:10px;border:1px solid var(--line2);background:var(--s3);border-radius:0;padding:10px 11px 11px}
+.panel-box .pb-title{font-size:11.5px;font-weight:750;margin-bottom:2px}
+.pf-actions{display:flex;gap:7px;margin-top:10px}
+.pf-actions .btn{height:38px;font-size:12px;border-radius:0}
+
+/* reset sheet */
+.reset-ico{width:42px;height:42px;border-radius:0;display:grid;place-items:center;background:rgba(245,176,76,.14);border:1px solid rgba(245,176,76,.4);color:#f5b04c;margin-bottom:4px}
+.reset-ico svg{width:19px;height:19px}
+.reset-txt{font-size:12px;line-height:1.5;color:#c2cbdb;margin:0 0 10px}
+
+/* edit app sheet */
+.ed-prev{border:1px solid var(--line2);background:#000000;padding:8px;display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.ed-mrow{display:flex;align-items:stretch;gap:6px;border:1px solid var(--line);background:var(--s1);min-width:0}
+.ed-mrow .tabbar{flex:0 0 3px;width:3px;background:var(--tab,#3b7bff)}
+.ed-mrow .face{width:22px;height:22px;font-size:11px;margin:3px 0 3px 5px}
+.ed-mhead{position:relative;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--s2);padding:7px 6px 4px;min-width:0}
+.ed-mhead::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tab,#3b7bff)}
+.ed-mhead .face{width:18px;height:18px;font-size:10px}
+.ed-mhead .nm{font-size:10.5px}
+.ed-mname{min-width:0;font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-mpres{margin-left:auto;flex:0 0 auto;font-size:8px;font-weight:700;color:var(--green);align-self:center;padding-right:6px;white-space:nowrap}
+.ed-emoji{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.ebtn{height:30px;border:1px solid var(--line2);background:var(--s3);font-size:15px;line-height:1;padding:0;border-radius:0;display:grid;place-items:center}
+.ebtn.on{background:#26375a;border-color:rgba(94,144,255,.8)}
+.ed-picrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.ed-pickbtn{flex:0 0 auto;height:34px;font-size:11.5px;padding:0 12px}
+.ed-hint{display:block;margin-top:5px;font-size:9.5px;color:var(--dim);line-height:1.4}
+.ed-tabrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ed-tabrow .sw{width:22px;height:22px}
+.ed-color{width:40px;height:24px;border:1px solid var(--line2);background:#000000;padding:2px;border-radius:0;-webkit-appearance:none;appearance:none}
+.ed-color::-webkit-color-swatch-wrapper{padding:0}
+.ed-color::-webkit-color-swatch{border:0;border-radius:0}
+.ed-color::-moz-color-swatch{border:0;border-radius:0}
+.ed-msg{margin-top:6px;font-size:11px;color:#ff9a9a;line-height:1.35}
+.ed-msg:empty{display:none}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:90;max-width:88vw;text-align:center;padding:8px 14px;border-radius:0;background:var(--s4);border:1px solid var(--line2);color:var(--text);font-size:11px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">AI Launcher</span>
+      <span class="tag-sim" title="Replies are fake. No real AI is called.">Simulator</span>
+    </div>
+    <button class="reset-btn" id="btnReset" type="button">Reset demo</button>
+  </header>
+
+  <main class="workspace">
+    <aside class="rail" aria-label="Apps and plugins">
+      <div class="search-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        <input id="search" type="search" placeholder="Search apps" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search apps">
+      </div>
+
+      <section class="plug-card" aria-label="Plugins">
+        <div class="plug-head">
+          <span class="plug-title">Plugins</span>
+          <span class="plug-sub">(Load &amp; Save) <span class="ok" id="savedTag">✓ saved</span></span>
+        </div>
+        <div class="plug-grid">
+          <button class="plug" type="button" data-plugin="images" aria-label="Images plugin"><span class="plug-ico">🖼</span><span class="plug-lbl">Images</span></button>
+          <button class="plug" type="button" data-plugin="notes" aria-label="Notes plugin"><span class="plug-ico">📝</span><span class="plug-lbl">Notes</span></button>
+          <button class="plug" type="button" data-plugin="drive" aria-label="Drive plugin"><span class="plug-ico">📁</span><span class="plug-lbl">Drive</span></button>
+          <button class="plug" type="button" data-plugin="links" aria-label="Links plugin"><span class="plug-ico">🔗</span><span class="plug-lbl">Links</span></button>
+        </div>
+      </section>
+
+      <div class="app-list" id="appList" role="list" aria-label="App list"></div>
+
+      <button class="add-app" id="btnAddApp" type="button"><span class="plus">+</span> Add app</button>
+    </aside>
+
+    <section class="stage" id="stage" aria-label="Stage">
+      <div class="stage-empty" id="stageEmpty">
+        <span class="se-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 20V9"/></svg></span>
+        <b>Nothing open yet</b>
+        <p>Tap an app in the rail to open it here. Panes can split, float and close.</p>
+        <button class="se-open" type="button" data-open="buffy">Open Buffy</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="scrim" id="scrim"></div>
+
+  <!-- Add app sheet -->
+  <section class="sheet" id="sheet-add" role="dialog" aria-modal="true" aria-label="Add app" hidden>
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <span class="sheet-title">Add app</span>
+      <span class="grow"></span>
+      <button class="icon-btn" type="button" data-close-sheet aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="field">
+      <label for="af-name">Name</label>
+      <input class="inp" id="af-name" type="text" placeholder="e.g. Nova or My site" autocomplete="off" maxlength="28">
+    </div>
+    <div class="field">
+      <span class="lab">Face <span class="opt">(emoji or colour)</span></span>
+      <div class="face-row">
+        <span class="face-prev" id="af-prev" aria-hidden="true">🤖</span>
+        <input class="inp face-in" id="af-face" type="text" value="🤖" maxlength="4" aria-label="Face emoji" autocomplete="off">
+        <div class="swatches" id="af-colors" role="group" aria-label="Face colour"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="af-link">Link <span class="opt" id="af-link-opt">(optional)</span></label>
+      <input class="inp" id="af-link" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <span class="lab">Type</span>
+      <div class="seg" id="af-type" role="group" aria-label="App type">
+        <button type="button" data-type="ai" class="on">AI app</button>
+        <button type="button" data-type="site">Saved site</button>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="af-mcp">MCP address <span class="opt">(optional)</span></label>
+        <input class="inp" id="af-mcp" type="text" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="af-webhook">Webhook <span class="opt">(optional)</span></label>
+        <input class="inp" id="af-webhook" type="text" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="form-err" id="af-err" role="alert"></div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close-sheet>Cancel</button>
+      <button class="btn primary" type="button" id="af-save">Add app</button>
+    </div>
+  </section>
+
+  <!-- Edit app sheet -->
+  <section class="sheet" id="sheet-edit" role="dialog" aria-modal="true" aria-label="Edit app" hidden>
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <span class="sheet-title">Edit app</span>
+      <span class="grow"></span>
+      <button class="icon-btn" type="button" data-close-sheet aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="ed-prev" id="ed-prev" aria-hidden="true" style="--tab:#3b7bff">
+      <div class="ed-mrow"><i class="tabbar"></i><span class="face" id="ed-p-face"></span><span class="ed-mname" id="ed-p-name"></span><span class="ed-mpres">Active</span></div>
+      <div class="ed-mhead"><span class="face" id="ed-p-face2"></span><span class="nm" id="ed-p-name2"></span><span class="ed-mpres">Online</span></div>
+    </div>
+    <div class="field" id="ed-sec-image">
+      <span class="lab">Image</span>
+      <div class="ed-emoji" id="ed-emojis" role="group" aria-label="Pick an emoji"></div>
+      <div class="swatches" id="ed-colors" role="group" aria-label="Pick a face colour" style="margin-top:4px"></div>
+      <div class="ed-picrow">
+        <button class="btn ed-pickbtn" type="button" id="ed-pick">Add picture</button>
+        <button class="btn ed-pickbtn" type="button" id="ed-pic-clear" hidden>Remove picture</button>
+        <input type="file" id="ed-file" accept="image/*" hidden>
+      </div>
+      <span class="ed-hint">A picture from your phone becomes the round face. It is shrunk to 96 x 96. JPEG, PNG, WebP or GIF, up to 8 MB.</span>
+      <div class="ed-msg" id="ed-pic-msg" role="alert"></div>
+    </div>
+    <div class="field" id="ed-sec-name">
+      <label for="ed-name">Name</label>
+      <input class="inp" id="ed-name" type="text" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="App name">
+      <div class="ed-msg" id="ed-name-msg" role="alert"></div>
+    </div>
+    <div class="field" id="ed-sec-tab">
+      <span class="lab">Tab colour</span>
+      <div class="ed-tabrow">
+        <div class="swatches" id="ed-tabs" role="group" aria-label="Tab colour swatches" style="gap:6px"></div>
+        <input class="ed-color" id="ed-color" type="color" value="#3b7bff" aria-label="Tab colour picker">
+      </div>
+      <span class="ed-hint">Tints the row bar and the pane header strip. The face keeps its own look.</span>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close-sheet>Cancel</button>
+      <button class="btn primary" type="button" id="ed-save">Save changes</button>
+    </div>
+  </section>
+
+  <!-- Plugin shelf sheet -->
+  <section class="sheet" id="sheet-plugin" role="dialog" aria-modal="true" aria-label="Plugin shelf" hidden>
+    <div class="grip"></div>
+    <div class="sheet-head" id="pl-head"></div>
+    <div id="pl-body"></div>
+  </section>
+
+  <!-- Reset sheet -->
+  <section class="sheet" id="sheet-reset" role="dialog" aria-modal="true" aria-label="Reset demo" hidden>
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <span class="sheet-title">Reset demo</span>
+      <span class="grow"></span>
+      <button class="icon-btn" type="button" data-close-sheet aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="reset-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></div>
+    <p class="reset-txt">This clears the demo: apps you added, your shelf items, all chats, drafts, the window layout, and any name, face or tab colour changes. The sample apps come back, and the saved data in this browser is removed.</p>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close-sheet>Cancel</button>
+      <button class="btn danger" type="button" id="rf-reset">Reset demo</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   AI Launcher simulator. Everything here is fake and local.
+   No network calls. No AI. State lives in localStorage.
+   ============================================================ */
+
+const STORE = 'aiLauncherSim.v1';
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const now = () => Date.now();
+const H = 3600000, D = 86400000, M = 60000;
+
+const COLORS = ['#f97316','#ef4444','#ec4899','#a855f7','#6366f1','#3b82f6','#0ea5e9','#14b8a6','#22c55e','#f59e0b','#94a3b8'];
+const EMOJI_POOL = ['🤖','🦄','🐙','🐢','🦋','🐳','🦖','🐝','🪐','🍀','⚡','🎈','🐼','🦚'];
+const GENERIC_REPLIES = [
+  'Simulated reply. I got your message.',
+  'Simulated reply. That sounds good to me.',
+  'Simulated reply. I will keep that in mind.',
+  'Simulated reply. Tell me a little more.'
+];
+
+const ICON = {
+  split: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>',
+  panel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11" width="7" height="6" rx="1.6" fill="currentColor" stroke="none"/></svg>',
+  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  min: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M19 5l-8 8M11 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
+  grip: '<svg viewBox="0 0 9 16" fill="currentColor"><circle cx="2" cy="3" r="1.3"/><circle cx="7" cy="3" r="1.3"/><circle cx="2" cy="8" r="1.3"/><circle cx="7" cy="8" r="1.3"/><circle cx="2" cy="13" r="1.3"/><circle cx="7" cy="13" r="1.3"/></svg>',
+  img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.2" cy="9.8" r="1.5"/><path d="M4 17l4.8-4.6 3.8 3.6 2.4-2.2L20 18"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1L19.4 7.8a2.05 2.05 0 0 0-2.9-2.9L5.3 16 4 20z"/><path d="M14.8 6.6l2.9 2.9"/></svg>',
+  palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 2-.8 2-1.7 0-.8-.6-1.4-.6-2.1 0-.9.7-1.6 1.7-1.6h1.6a4 4 0 0 0 3.8-4c0-4.3-3.8-7.6-8.5-7.6z"/><circle cx="7.8" cy="11.4" r="1"/><circle cx="10.3" cy="7.8" r="1"/><circle cx="14.6" cy="7.8" r="1"/></svg>',
+  blocked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg>'
+};
+
+const REPLIES = {
+  buffy: [
+    'On it. I will keep the quads and drop the points.',
+    'Done. That note is on your shelf.',
+    'Good catch. I will take that into the next pass.',
+    'That works. Send the next one when you are ready.'
+  ],
+  claude: [
+    'Here is a calm take: start with the smallest version.',
+    'I would split that into two steps, then check the first.',
+    'Noted. Let me say it in one line so it stays clear.',
+    'That reads well. I can tighten the wording if you like.'
+  ],
+  muse: [
+    'A title idea: Soft Machines.',
+    'Try a warmer colour for the header and keep the rest dark.',
+    'That line lands. I would cut the next one.',
+    'Three directions sketched. This one has the most air.'
+  ],
+  deepseek: [
+    'Checked my notes. The short answer is yes.',
+    'Two options: keep it small, or make it fast. Small first.',
+    'I ran the numbers. They line up.',
+    'Here is the gist: many sites refuse to sit in a frame. Open a tab.'
+  ],
+  boba: [
+    'Sip first, then ship.',
+    'Cute. I would add a little motion on the green dot.',
+    'One pearl of advice: keep the list short.',
+    'Sweet. Next round is on the simulator.'
+  ],
+  wajo: [
+    'Night owl here. I read it twice and it holds.',
+    'Quiet fix: rename it, and the rest follows.',
+    'I would keep the green dot and drop the badge.',
+    'Hoot. That is a keeper.'
+  ],
+  gemini: [
+    'Here are two paths. Path A is shorter.',
+    'I can draft it as one page with no libraries.',
+    'Summary: it fits a phone at 390 wide.',
+    'Good. I will keep the answer brief.'
+  ],
+  llama: [
+    'Sure thing. I will carry that down the trail.',
+    'Plain answer: it works.',
+    'Packed the basics: one file, inline styles.',
+    'Steady. Keep the rhythm and the rest is easy.'
+  ],
+  grok: [
+    'Blunt answer: yes, and it is funny.',
+    'Try it, break it, then tell me what fell off.',
+    'Hot take: the floating pane is the best part.',
+    'Fine. I will keep the snark short.'
+  ],
+  pi: [
+    'Keep it simple and round.',
+    'A small reply: on it.',
+    'Three point one four: noted.',
+    'Kind and brief: you are on the right track.'
+  ]
+};
+
+/* ---------- seed data ---------- */
+function seedShelf() {
+  return {
+    images: [
+      { id: 'im1', icon: '🖼', name: 'Kite at dusk', grad: 'linear-gradient(135deg,#ff9a5a,#b23a8b 55%,#3b2a7a)' },
+      { id: 'im2', icon: '🖼', name: 'Moss pattern', grad: 'linear-gradient(135deg,#1f6f4a,#3aa76d 50%,#0f3d2b)' },
+      { id: 'im3', icon: '🖼', name: 'Blue hour', grad: 'linear-gradient(135deg,#1e3a8a,#3b82f6 55%,#93c5fd)' },
+      { id: 'im4', icon: '🖼', name: 'Warm shell', grad: 'linear-gradient(135deg,#f6c28b,#e07a5f 55%,#5c2c2a)' }
+    ],
+    notes: [
+      { id: 'nt1', icon: '📝', name: 'Shopping list', text: 'Oat milk, coffee, a USB-C cable, stamps and a new notebook.' },
+      { id: 'nt2', icon: '📝', name: 'Launcher ideas', text: 'Split view on top, floating pane for quick questions. Keep the rail quiet.' },
+      { id: 'nt3', icon: '📝', name: 'Call back', text: 'Ask about the resin order before Friday.' }
+    ],
+    drive: [
+      { id: 'dr1', icon: '📄', name: 'Build notes', meta: 'Document · 2 pages', lines: ['Launcher simulator', 'One file. Inline styles. No libraries.', 'Test at 390 and 412 wide.'] },
+      { id: 'dr2', icon: '📄', name: 'Sketch v2', meta: 'Image · 1.2 MB' }
+    ],
+    links: [
+      { id: 'lk1', icon: '🔗', name: 'MDN: iframe', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/iframe' },
+      { id: 'lk2', icon: '🔗', name: 'MDN: Pointer events', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events' },
+      { id: 'lk3', icon: '🔗', name: 'Example page', url: 'https://example.com/' }
+    ]
+  };
+}
+
+const SIGN = ' · Simulated';
+
+function seedState() {
+  const t = now();
+  const mk = (id, name, face, color, lastAt, preview, extra) => Object.assign({
+    id, name, face, color, type: 'ai', url: '', mcp: '', webhook: '',
+    replies: REPLIES[id] || [], replyIdx: 0, lastAt, preview, pending: 0
+  }, extra || {});
+
+  const apps = [
+    mk('buffy',    'Buffy',    '🐰', '#f97316', t - 2 * M,      'Tell me how the shape holds.'),
+    mk('claude',   'Claude',   '✳️', '#d97757', t - 45 * 1000,  'Then grow it one pane at a time.'),
+    mk('muse',     'Muse',     '🎭', '#a855f7', t - 27 * H,     'Keep the dark ground and one warm accent.'),
+    mk('deepseek', 'DeepSeek', '🐋', '#3b82f6', t - 2 * H,      'Open it in a new tab instead.'),
+    mk('boba',     'Boba',     '🧋', '#ec4899', t - 31 * H,     'Sip first, then ship.'),
+    mk('wajo',     'Wajo',     '🦉', '#14b8a6', t - 3 * D,      'Night owl here. I read it twice and it holds.'),
+    mk('gemini',   'Gemini',   '✨', '#6366f1', t - 34 * H,     'Here are two paths for the layout. Path A is shorter.'),
+    mk('llama',    'Llama',    '🦙', '#f59e0b', t - 5 * H,      'All packed: one file, inline styles, no extras.'),
+    mk('grok',     'Grok',     '🌀', '#64748b', t - 25 * H,     'Hot take: the floating pane is the best part.'),
+    mk('pi',       'Pi',       'π',  '#22c55e', t - 6 * D,      'Keep it simple and round.'),
+    mk('example',  'Example',  '🌐', '#0ea5e9', t - 36 * H,     'A short example page.', { type: 'site', url: 'https://example.com/', replies: [] })
+  ];
+
+  const inMsg = (text, at) => ({ id: 'm' + at + Math.random().toString(36).slice(2, 6), from: 'them', text, t: at });
+  const meMsg = (text, at, read) => ({ id: 'u' + at + Math.random().toString(36).slice(2, 6), from: 'me', text, chips: [], t: at, read: read !== false });
+
+  const chats = {
+    buffy: [
+      inMsg('Morning. I kept the quad mesh and dropped the point count. Want to try the Low pass?', t - 4 * M),
+      meMsg('Yes. Opening it now.', t - 3 * M),
+      inMsg('Tell me how the shape holds.', t - 2 * M)
+    ],
+    claude: [
+      inMsg('A calm take: start with the smallest version of the layout.', t - 3 * M),
+      meMsg('Good. I will try that on the phone.', t - 2 * M),
+      inMsg('Then grow it one pane at a time.', t - 45 * 1000)
+    ],
+    muse: [
+      inMsg('A title idea for the page: Soft Machines.', t - 28 * H),
+      meMsg('Ooh. I like that.', t - 28 * H + 50000),
+      inMsg('Keep the dark ground and one warm accent.', t - 27 * H)
+    ],
+    deepseek: [
+      inMsg('I found the frame issue. The page refuses to sit in a frame.', t - 2 * H - 90000),
+      inMsg('Open it in a new tab instead.', t - 2 * H)
+    ],
+    boba: [ inMsg('Sip first, then ship.', t - 31 * H) ],
+    wajo: [ inMsg('Night owl here. I read it twice and it holds.', t - 3 * D) ],
+    gemini: [ inMsg('Here are two paths for the layout. Path A is shorter.', t - 34 * H) ],
+    llama: [ inMsg('All packed: one file, inline styles, no extras.', t - 5 * H) ],
+    grok: [ inMsg('Hot take: the floating pane is the best part.', t - 25 * H) ],
+    pi: [ inMsg('Keep it simple and round.', t - 6 * D) ],
+    example: []
+  };
+
+  return {
+    v: 1,
+    apps,
+    chats,
+    drafts: {},
+    shelf: seedShelf(),
+    layout: { primary: 'buffy', secondary: null, split: false, ratio: 0.5, active: 'buffy', float: null },
+    running: ['buffy'],
+    seq: 10
+  };
+}
+
+/* ---------- state ---------- */
+let state = null;
+let ui = { query: '' };
+const replyTimers = {};
+let builtSig = '';
+let addState = { face: '🤖', color: COLORS[5], type: 'ai' };
+let pluginState = { kind: null, adding: false, addType: 'link' };
+let editState = null;
+let editTimer = null;
+
+const stageEl = $('#stage');
+const appListEl = $('#appList');
+const searchEl = $('#search');
+const scrimEl = $('#scrim');
+const toastEl = $('#toast');
+const savedTag = $('#savedTag');
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || s.v !== 1 || !Array.isArray(s.apps) || !s.shelf || !s.layout) return null;
+    // repair
+    for (const a of s.apps) {
+      a.pending = 0;
+      if (!Array.isArray(a.replies)) a.replies = a.type === 'ai' ? (REPLIES[a.id] || []) : [];
+      if (a.replyIdx == null) a.replyIdx = 0;
+      if (a.mcp == null) a.mcp = '';
+      if (a.webhook == null) a.webhook = '';
+      if (a.url == null) a.url = '';
+      if (typeof a.name !== 'string' || !a.name.trim()) a.name = 'App';
+      if (!a.tab || typeof a.tab !== 'string') a.tab = a.color || '#3b82f6';
+      if (a.pic != null && (typeof a.pic !== 'string' || !/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(a.pic))) delete a.pic;
+    }
+    for (const k of ['images', 'notes', 'drive', 'links']) if (!Array.isArray(s.shelf[k])) s.shelf[k] = [];
+    if (!s.chats) s.chats = {};
+    if (!s.drafts) s.drafts = {};
+    const L = s.layout;
+    const ids = s.apps.map(a => a.id);
+    if (L.primary && !ids.includes(L.primary)) L.primary = null;
+    if (L.secondary && !ids.includes(L.secondary)) { L.secondary = null; L.split = false; }
+    if (L.split && (!L.primary || !L.secondary)) L.split = false;
+    if (L.float && !ids.includes(L.float.appId)) L.float = null;
+    if (L.active && !ids.includes(L.active)) L.active = L.primary || null;
+    if (typeof L.ratio !== 'number') L.ratio = 0.5;
+    if (s.seq == null) s.seq = 50;
+    if (!Array.isArray(s.running)) s.running = [];
+    s.running = s.running.filter(rid => ids.includes(rid));
+    for (const rid of [L.primary, L.secondary, L.float && L.float.appId]) {
+      if (rid && s.running.indexOf(rid) === -1) s.running.push(rid);
+    }
+    return s;
+  } catch (err) { return null; }
+}
+
+let savedTimer = null;
+function save() {
+  try {
+    const copy = JSON.parse(JSON.stringify(state));
+    for (const a of copy.apps) delete a.pending;
+    localStorage.setItem(STORE, JSON.stringify(copy));
+    if (savedTag) {
+      savedTag.style.color = '#57d68f';
+      clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => { savedTag.style.color = ''; }, 700);
+    }
+  } catch (err) { /* storage can fail; the demo still runs */ }
+}
+
+function getApp(id) { return state.apps.find(a => a.id === id) || null; }
+function nextId(prefix) { state.seq = (state.seq || 0) + 1; return prefix + state.seq.toString(36); }
+function draftOf(id) {
+  if (!state.drafts[id]) state.drafts[id] = { text: '', chips: [] };
+  if (!Array.isArray(state.drafts[id].chips)) state.drafts[id].chips = [];
+  return state.drafts[id];
+}
+function canSend(d) { return !!(d && (String(d.text || '').trim() || (d.chips && d.chips.length))); }
+
+function fmtTime(t) {
+  const dt = new Date(t || now());
+  return String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+}
+function ageLabel(t) {
+  if (!t) return 'A while ago';
+  const d = now() - t;
+  if (d < 60000) return 'Just then…';
+  const m = Math.floor(d / 60000);
+  if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + ' h ago';
+  const days = Math.floor(h / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return days + ' d ago';
+  return 'Last week';
+}
+
+let toastTimer = null;
+function toast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+}
+
+/* pane state of an app id: 'single' | 'split' | 'float' | 'off' */
+function paneStateOf(id) {
+  const L = state.layout;
+  if (L.float && L.float.visible && L.float.appId === id) return 'float';
+  if (L.split && (L.primary === id || L.secondary === id)) return 'split';
+  if (!L.split && L.primary === id) return 'single';
+  return 'off';
+}
+function isOpen(id) { return paneStateOf(id) !== 'off'; }
+/* running: an app runs from the moment a pane opens for it until its row X stops it */
+function isRunning(id) { return Array.isArray(state.running) && state.running.indexOf(id) !== -1; }
+function addRunning(id) { if (!isRunning(id)) state.running.push(id); }
+function dropRunning(id) { state.running = state.running.filter(x => x !== id); }
+const chatPos = {};
+/* the tab colour of an app: its own tab tint, or its face colour when no tint was set */
+function tabOf(a) { return (a && a.tab) || (a && a.color) || '#3b7bff'; }
+/* the round face: a picture when one is set, otherwise the emoji on its colour */
+function faceHTML(a, showDot, dotTitle) {
+  const st = a.pic
+    ? `background-color:${esc(a.color)};background-image:url('${a.pic}');background-size:cover;background-position:center`
+    : `background:${esc(a.color)}`;
+  const dot = showDot ? `<i class="dot"${dotTitle ? ` title="${esc(dotTitle)}"` : ''}></i>` : '';
+  return `<span class="face" style="${st}">${a.pic ? '' : esc(a.face)}${dot}</span>`;
+}
+/* ============================================================
+   Rendering
+   ============================================================ */
+
+function renderRail() {
+  const q = (ui.query || '').trim().toLowerCase();
+  const list = state.apps.filter(a => {
+    if (!q) return true;
+    const kind = a.type === 'site' ? 'saved site' : 'ai app';
+    return a.name.toLowerCase().includes(q) || kind.includes(q) || (a.mcp && 'mcp'.includes(q));
+  });
+  if (!list.length) {
+    appListEl.innerHTML = '<div class="no-res">No apps match.</div>';
+    return;
+  }
+  appListEl.innerHTML = list.map(a => {
+    const ps = paneStateOf(a.id);
+    const run = isRunning(a.id);
+    let cls = 'st-off', label = '', aria = '';
+    if (ps !== 'off') { cls = 'st-active'; label = 'Active'; aria = 'Active'; }
+    else if (run) { cls = 'st-bg'; label = 'In background'; aria = 'In background'; }
+    else {
+      const age = ageLabel(a.lastAt);
+      label = `<span class="age">${esc(age)}</span> · ${esc(a.preview || '')}`;
+      aria = age + ', ' + (a.preview || '');
+    }
+    const badge = a.mcp ? '<span class="mcp-badge" title="Has an MCP address">MCP</span>' : '';
+    const sel = (state.layout.active === a.id && ps !== 'off') ? ' sel' : '';
+    const nm = esc(a.name);
+    const stop = run ? `<button class="ra ra-x" type="button" data-act="kill" data-app="${esc(a.id)}" aria-label="Close ${esc(a.name)} (stop app)" title="Close app">${ICON.x}</button>` : '';
+    return `<div class="row-wrap${sel}${run ? ' on' : ''}" style="--tab:${esc(tabOf(a))}">
+      <span class="tabbar" aria-hidden="true"></span>
+      <div class="row-main">
+        <button class="row" type="button" role="listitem" data-open="${esc(a.id)}" aria-label="${esc(a.name)}: ${esc(aria)}">
+          ${faceHTML(a, run, 'Running')}
+          <span class="who"><span class="rname"><span class="nm">${nm}</span>${badge}</span><span class="st ${cls}">${label}</span></span>
+        </button>
+        <div class="row-acts">
+          <button class="ra" type="button" data-act="edit" data-app="${esc(a.id)}" data-sec="image" aria-label="Change image for ${nm}" title="Change image">${ICON.img}</button>
+          <button class="ra" type="button" data-act="edit" data-app="${esc(a.id)}" data-sec="name" aria-label="Change name for ${nm}" title="Change name">${ICON.pen}</button>
+          <button class="ra" type="button" data-act="edit" data-app="${esc(a.id)}" data-sec="tab" aria-label="Change tab colour for ${nm}" title="Change tab colour">${ICON.palette}</button>${stop}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function bubbleHTML(m, a) {
+  if (m.from === 'me') {
+    const chips = (m.chips && m.chips.length)
+      ? `<div class="bchips">${m.chips.map(c => `<span class="bchip"><i>${esc(c.icon)}</i><span class="n">${esc(c.name)}</span></span>`).join('')}</div>`
+      : '';
+    const txt = m.text ? `<span class="txt">${esc(m.text)}</span>` : '';
+    return `<div class="msg out">${chips}${txt}<div class="meta"><span class="tm">${fmtTime(m.t)}</span><span class="ticks${m.read ? ' read' : ''}" aria-label="${m.read ? 'Read' : 'Sent'}">${m.read ? '✓✓' : '✓'}</span></div></div>`;
+  }
+  return `<div class="msg in"><span class="simlabel">${esc(a.name)} · Simulated</span><span class="txt">${esc(m.text)}</span></div>`;
+}
+
+function chatBubblesHTML(a) {
+  const msgs = state.chats[a.id] || [];
+  let html = msgs.map(m => bubbleHTML(m, a)).join('');
+  if ((a.pending || 0) > 0) {
+    html += `<div class="msg in typing"><span class="simlabel">${esc(a.name)} · Simulated</span><span class="dots" aria-label="Typing"><i></i><i></i><i></i></span></div>`;
+  }
+  if (!msgs.length && !(a.pending > 0)) {
+    html += `<div class="chat-empty">No messages yet. Say hello.<span class="simhint">Replies are simulated</span></div>`;
+  }
+  return html;
+}
+
+function chatHTML(a) {
+  return `<div class="chat" data-chat="${esc(a.id)}">${chatBubblesHTML(a)}</div>`;
+}
+
+function chipsRowHTML(a) {
+  const d = draftOf(a.id);
+  const chips = d.chips.map((c, i) => `<span class="chip"><i>${esc(c.icon)}</i><span class="n">${esc(c.name)}</span><button class="cx" type="button" data-act="unchip" data-app="${esc(a.id)}" data-i="${i}" aria-label="Remove ${esc(c.name)}">${ICON.x}</button></span>`).join('');
+  return `<div class="dchips" data-chips="${esc(a.id)}"${d.chips.length ? '' : ' hidden'}>${chips}</div>`;
+}
+
+function composerHTML(a) {
+  const d = draftOf(a.id);
+  return `<footer class="composer">${chipsRowHTML(a)}
+    <div class="crow">
+      <button class="cbtn" type="button" data-act="plus" data-app="${esc(a.id)}" aria-label="Attach from plugins" title="Attach">${ICON.plus}</button>
+      <input class="cinput" id="inp-${esc(a.id)}" data-input="${esc(a.id)}" type="text" placeholder="Message ${esc(a.name)}…" autocomplete="off" enterkeyhint="send" value="${esc(d.text)}" aria-label="Message ${esc(a.name)}">
+      <button class="cbtn" type="button" data-act="mic" data-app="${esc(a.id)}" aria-label="Voice input (simulated)" title="Mic (simulated)">${ICON.mic}</button>
+      <button class="send" type="button" data-act="send" data-app="${esc(a.id)}"${canSend(d) ? '' : ' disabled'}>Send</button>
+    </div>
+  </footer>`;
+}
+
+function siteBodyHTML(a) {
+  return `<div class="site-body">
+    <div class="urlbar">
+      <span class="urlpill">${ICON.lock}<span class="u">${esc(a.url)}</span></span>
+      <a class="urlopen" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab" title="Open in a new tab">${ICON.ext}</a>
+    </div>
+    <div class="frame-wrap">
+      <iframe src="${esc(a.url)}" title="${esc(a.name)}" loading="eager" referrerpolicy="no-referrer"></iframe>
+      <div class="frame-loading"><span class="spin"></span>Loading page…</div>
+      <div class="frame-fail" hidden>
+        <span class="ff-ico">${ICON.blocked}</span>
+        <div class="ff-title">This page did not load in the frame</div>
+        <div class="ff-text">The site may refuse to be shown inside another page. You can open it in a new tab.</div>
+        <a class="ff-open" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+function windowButtonsHTML(a, inFloat) {
+  if (inFloat) {
+    return `<span class="win">
+      <button class="wbtn" type="button" data-act="min" data-app="${esc(a.id)}" aria-label="Minimise" title="Minimise">${ICON.min}</button>
+      <button class="wbtn" type="button" data-act="expand" data-app="${esc(a.id)}" aria-label="Expand" title="Expand">${ICON.expand}</button>
+      <button class="wbtn" type="button" data-act="close" data-app="${esc(a.id)}" aria-label="Close" title="Close">${ICON.close}</button>
+    </span>`;
+  }
+  const inSplit = !!state.layout.split;
+  return `<span class="win">
+    <button class="wbtn${inSplit ? ' on' : ''}" type="button" data-act="split" data-app="${esc(a.id)}" aria-label="Split view" title="Split view">${ICON.split}</button>
+    <button class="wbtn" type="button" data-act="panel" data-app="${esc(a.id)}" aria-label="Panel" title="Panel (floating window)">${ICON.panel}</button>
+    <button class="wbtn" type="button" data-act="expand" data-app="${esc(a.id)}" aria-label="Expand" title="Expand">${ICON.expand}</button>
+    <button class="wbtn" type="button" data-act="close" data-app="${esc(a.id)}" aria-label="Close" title="Close">${ICON.close}</button>
+  </span>`;
+}
+
+function headerHTML(a, inFloat) {
+  const active = state.layout.active === a.id;
+  const pres = active ? 'Active' : 'Online';
+  const grip = inFloat ? `<span class="drag-grip" aria-hidden="true">${ICON.grip}</span>` : '';
+  return `<header class="pane-head${inFloat ? ' fhead' : ''}">
+    ${grip}
+    ${faceHTML(a, true, '')}
+    <span class="who"><span class="nm">${esc(a.name)}</span><span class="presence">${pres}</span></span>
+    ${windowButtonsHTML(a, inFloat)}
+  </header>`;
+}
+
+function paneHTML(a, role) {
+  const active = state.layout.active === a.id;
+  const body = a.type === 'site' ? siteBodyHTML(a) : chatHTML(a);
+  const foot = a.type === 'site' ? '' : composerHTML(a);
+  return `<section class="pane ${role}${active ? ' act' : ''}" data-pane="${esc(a.id)}" data-role="${role}" style="--tab:${esc(tabOf(a))}" aria-label="${esc(a.name)} pane">
+    ${headerHTML(a, false)}${body}${foot}
+  </section>`;
+}
+
+function floatHTML(a) {
+  const L = state.layout;
+  const f = L.float;
+  const active = L.active === a.id;
+  const body = a.type === 'site' ? siteBodyHTML(a) : chatHTML(a);
+  const foot = a.type === 'site' ? '' : composerHTML(a);
+  return `<section class="pane float${active ? ' act' : ''}" data-pane="${esc(a.id)}" data-float="${esc(a.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;--tab:${esc(tabOf(a))}" aria-label="${esc(a.name)} floating window">
+    ${headerHTML(a, true)}${body}${foot}
+  </section>`;
+}
+
+function stageSig() {
+  const L = state.layout;
+  return [L.primary || '', L.split ? 'S' + (L.secondary || '') : '', L.float ? 'F' + L.float.appId + (L.float.visible ? 'v' : 'h') : '', state.apps.map(a => [a.id, a.name, a.face, a.color, tabOf(a), a.pic || ''].join('~')).join(',')].join('|');
+}
+
+function renderStage() {
+  $$('.stage-panes', stageEl).forEach(el => el.remove());
+  $$('.pane.float', stageEl).forEach(el => el.remove());
+  const L = state.layout;
+  const wrap = document.createElement('div');
+  if (L.split && L.primary && L.secondary) {
+    wrap.className = 'stage-panes split';
+    wrap.style.setProperty('--split', String(L.ratio || 0.5));
+    wrap.innerHTML = paneHTML(getApp(L.primary), 'top') +
+      `<div class="split-handle" data-handle="split" role="separator" aria-orientation="horizontal" aria-label="Drag to resize panes"><span class="grip-pill"></span></div>` +
+      paneHTML(getApp(L.secondary), 'bottom');
+  } else if (L.primary && getApp(L.primary)) {
+    wrap.className = 'stage-panes single';
+    wrap.innerHTML = paneHTML(getApp(L.primary), 'single');
+  }
+  if (wrap.innerHTML) stageEl.appendChild(wrap);
+  if (L.float && L.float.visible && getApp(L.float.appId)) {
+    const holder = document.createElement('div');
+    holder.innerHTML = floatHTML(getApp(L.float.appId));
+    stageEl.appendChild(holder.firstElementChild);
+  }
+  const fv = !!(L.float && L.float.visible && getApp(L.float.appId));
+  $('#stageEmpty').hidden = !!(L.primary || fv);
+  wireFrames();
+  scrollChats();
+}
+
+/* iframe load watchdog: show the fallback message when the page does not load */
+function wireFrames() {
+  $$('.frame-wrap', stageEl).forEach(wrap => {
+    const frame = $('iframe', wrap);
+    const loading = $('.frame-loading', wrap);
+    const fail = $('.frame-fail', wrap);
+    if (!frame || wrap.dataset.wired) return;
+    wrap.dataset.wired = '1';
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      if (loading) loading.hidden = true;
+      if (fail) fail.hidden = false;
+    }, 5000);
+    const ok = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (loading) loading.hidden = true;
+      if (fail) fail.hidden = true;
+    };
+    frame.addEventListener('load', ok);
+    frame.addEventListener('error', () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (loading) loading.hidden = true;
+      if (fail) fail.hidden = false;
+    });
+  });
+}
+
+function scrollChats(force) {
+  $$('.chat', stageEl).forEach(chat => {
+    const id = chat.dataset.chat;
+    if (force) { chat.scrollTop = chat.scrollHeight; if (id) chatPos[id] = chat.scrollTop; return; }
+    if (id && chatPos[id] != null) chat.scrollTop = Math.min(chatPos[id], chat.scrollHeight);
+    else chat.scrollTop = chat.scrollHeight;
+    if (id) chatPos[id] = chat.scrollTop;
+  });
+}
+
+/* live update: chat bubbles, header presence, chips, send buttons. No DOM rebuild. */
+function updateStageLive(opts) {
+  const L = state.layout;
+  const forceId = opts && opts.forceId;
+  $$('.pane', stageEl).forEach(pane => {
+    const id = pane.dataset.pane;
+    const a = getApp(id);
+    if (!a) return;
+    const act = L.active === id;
+    pane.classList.toggle('act', act);
+    const pres = $('.presence', pane);
+    if (pres) pres.textContent = act ? 'Active' : 'Online';
+    const chat = $('.chat', pane);
+    if (chat && a.type === 'ai') {
+      const prevTop = chat.scrollTop;
+      const wasBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 28;
+      chat.innerHTML = chatBubblesHTML(a);
+      if (wasBottom || (opts && opts.scroll)) chat.scrollTop = chat.scrollHeight;
+      else chat.scrollTop = prevTop;
+      chatPos[id] = chat.scrollTop;
+    }
+    const chipsEl = $('.dchips', pane);
+    if (chipsEl) {
+      const d = draftOf(id);
+      chipsEl.innerHTML = d.chips.map((c, i) => `<span class="chip"><i>${esc(c.icon)}</i><span class="n">${esc(c.name)}</span><button class="cx" type="button" data-act="unchip" data-app="${esc(id)}" data-i="${i}" aria-label="Remove ${esc(c.name)}">${ICON.x}</button></span>`).join('');
+      chipsEl.hidden = !d.chips.length;
+    }
+    const inp = $('.cinput', pane);
+    if (inp) {
+      const d = draftOf(id);
+      const focused = document.activeElement === inp;
+      if (!focused || forceId === id) inp.value = d.text;
+    }
+    const send = $('.send', pane);
+    if (send) send.disabled = !canSend(draftOf(id));
+    const splitBtn = $('.wbtn[data-act="split"]', pane);
+    if (splitBtn) splitBtn.classList.toggle('on', !!L.split);
+  });
+}
+
+function refresh(opts) {
+  renderRail();
+  const sig = stageSig();
+  if (sig !== builtSig) {
+    renderStage();
+    builtSig = sig;
+  }
+  updateStageLive(opts);
+  if (opts && opts.scroll) scrollChats(true);
+}
+
+/* ============================================================
+   Window and layout actions
+   ============================================================ */
+
+function setActive(id) {
+  if (!id || !getApp(id)) return;
+  if (!isOpen(id)) return;
+  if (state.layout.active === id) return;
+  state.layout.active = id;
+  updateStageLive();
+  renderRail();
+  save();
+}
+
+function defaultFloatGeom() {
+  const r = stageEl.getBoundingClientRect();
+  const sw = Math.max(r.width, 200), sh = Math.max(r.height, 320);
+  const w = clamp(Math.round(sw * 0.86), 168, sw - 10);
+  const h = clamp(Math.round(sh * 0.46), 200, sh - 10);
+  const x = clamp(sw - w - 8, 4, Math.max(4, sw - w - 2));
+  const y = clamp(Math.round(sh * 0.34), 6, Math.max(6, sh - h - 6));
+  return { x, y, w, h };
+}
+
+function setFloat(id) {
+  const L = state.layout;
+  const g = (L.float && L.float.w) ? { x: L.float.x, y: L.float.y, w: L.float.w, h: L.float.h } : defaultFloatGeom();
+  L.float = { appId: id, visible: true, x: g.x, y: g.y, w: g.w, h: g.h };
+}
+
+function clampFloat() {
+  const L = state.layout;
+  if (!L.float) return;
+  const r = stageEl.getBoundingClientRect();
+  const sw = Math.max(r.width, 200), sh = Math.max(r.height, 320);
+  if (!L.float.w || !L.float.h) Object.assign(L.float, defaultFloatGeom());
+  L.float.w = clamp(L.float.w, 150, sw - 6);
+  L.float.h = clamp(L.float.h, 170, sh - 6);
+  L.float.x = clamp(L.float.x, 0, Math.max(0, sw - L.float.w));
+  L.float.y = clamp(L.float.y, 0, Math.max(0, sh - 38));
+}
+
+/* tap a row in the rail */
+function openRow(id) {
+  const a = getApp(id);
+  if (!a) return;
+  const L = state.layout;
+  const ps = paneStateOf(id);
+  if (ps !== 'off') { L.active = id; save(); refresh(); return; }
+  addRunning(id);
+  if (L.float && L.float.appId === id) {
+    /* a floating app that was put away comes back in its own window */
+    L.float.visible = true;
+    L.active = id;
+    save();
+    refresh();
+    return;
+  }
+  if (L.split) {
+    // both stage slots are busy: open this one as the floating window
+    setFloat(id);
+    L.float.visible = true;
+    L.active = id;
+  } else {
+    L.primary = id;
+    L.active = id;
+  }
+  save();
+  refresh();
+}
+
+/* split view button on pane X */
+function doSplit(id) {
+  const L = state.layout;
+  const X = getApp(id) ? id : null;
+  if (!X) return;
+  if (L.split) {
+    // leave split: this pane fills the stage
+    L.primary = id; L.secondary = null; L.split = false; L.active = id;
+    if (L.float && L.float.appId === id) L.primary = id;
+    toast('Back to one pane');
+    save(); refresh({ scroll: true });
+    return;
+  }
+  let partner = null;
+  if (L.float && L.float.visible && L.float.appId !== id) {
+    partner = L.float.appId;
+    L.float = null;
+  } else {
+    const ids = state.apps.map(a => a.id);
+    const i = ids.indexOf(id);
+    for (let k = 1; k < ids.length; k++) {
+      const cand = ids[(i + k) % ids.length];
+      if (cand !== id) { partner = cand; break; }
+    }
+    if (partner && L.float && L.float.appId === partner) L.float = null;
+  }
+  if (!partner) { toast('Add another app to split'); return; }
+  addRunning(partner);
+  L.primary = id; L.secondary = partner; L.split = true; L.active = id;
+  save();
+  refresh({ scroll: true });
+}
+
+/* panel button: toggle the floating pane */
+function doPanel(id) {
+  const L = state.layout;
+  if (L.float && L.float.visible) {
+    const fa = L.float.appId;
+    if (fa === id) { toast('This app is already floating'); return; }
+    L.float.visible = false;
+    if (L.active === fa) L.active = id;
+    toast('Floating pane hidden');
+    save(); refresh();
+    return;
+  }
+  if (L.float && L.float.appId !== id && L.float.appId !== L.primary && L.float.appId !== L.secondary) {
+    const r = stageEl.getBoundingClientRect();
+    if (!L.float.w) Object.assign(L.float, defaultFloatGeom());
+    clampFloat();
+    L.float.visible = true;
+    toast('Floating pane shown');
+    save(); refresh({ scroll: true });
+    return;
+  }
+  // pick the next app row that is not already in the stage or floating
+  const ids = state.apps.map(a => a.id);
+  const i = ids.indexOf(id);
+  let cand = null;
+  for (let k = 1; k <= ids.length; k++) {
+    const c = ids[(i + k) % ids.length];
+    if (c !== id && c !== L.primary && c !== L.secondary && !(L.float && L.float.appId === c)) { cand = c; break; }
+  }
+  if (!cand) { toast('No app to float'); return; }
+  addRunning(cand);
+  setFloat(cand);
+  clampFloat();
+  save();
+  refresh({ scroll: true });
+}
+
+/* expand: make this pane fill the stage */
+function doExpand(id) {
+  const L = state.layout;
+  if (!getApp(id)) return;
+  L.float = null;
+  L.split = false;
+  L.secondary = null;
+  L.primary = id;
+  L.active = id;
+  save();
+  refresh({ scroll: true });
+}
+
+function doMin(id) {
+  const L = state.layout;
+  if (L.float && L.float.appId === id) {
+    L.float.visible = false;
+    if (L.active === id) L.active = L.primary || null;
+    toast('Floating pane hidden');
+    save(); refresh();
+  }
+}
+
+/* close pane (window X): the pane goes away, the app keeps running in the background */
+function doClose(id) {
+  const L = state.layout;
+  const a = getApp(id);
+  if (L.float && L.float.appId === id) {
+    L.float.visible = false;
+  } else if (L.split) {
+    if (L.primary === id) {
+      L.primary = L.secondary; L.secondary = null; L.split = false;
+    } else if (L.secondary === id) {
+      L.secondary = null; L.split = false;
+    } else return;
+  } else if (L.primary === id) {
+    L.primary = null;
+  } else {
+    return;
+  }
+  if (!isOpen(L.active)) L.active = L.primary || ((L.float && L.float.visible) ? L.float.appId : null);
+  if (a) toast(a.name + ' pane closed. Still running in background.');
+  save();
+  refresh();
+}
+
+/* stop app (row X): the app is fully closed and its dot goes off */
+function doKill(id) {
+  const a = getApp(id);
+  if (!a) return;
+  const L = state.layout;
+  dropRunning(id);
+  if (replyTimers[id]) { clearTimeout(replyTimers[id]); replyTimers[id] = null; }
+  a.pending = 0;
+  if (L.float && L.float.appId === id) L.float = null;
+  if (L.split) {
+    if (L.primary === id) { L.primary = L.secondary; L.secondary = null; L.split = false; }
+    else if (L.secondary === id) { L.secondary = null; L.split = false; }
+  } else if (L.primary === id) {
+    L.primary = null;
+  }
+  if (!isOpen(L.active)) L.active = L.primary || ((L.float && L.float.visible) ? L.float.appId : null);
+  delete chatPos[id];
+  save();
+  refresh();
+  toast(a.name + ' fully closed');
+}
+
+/* ============================================================
+   Chat: send, simulated replies
+   ============================================================ */
+
+function cannedReply(a) {
+  const list = (a.replies && a.replies.length) ? a.replies : GENERIC_REPLIES;
+  const idx = a.replyIdx || 0;
+  a.replyIdx = idx + 1;
+  return list[idx % list.length];
+}
+
+function send(appId) {
+  const a = getApp(appId);
+  if (!a || a.type !== 'ai') return;
+  const d = draftOf(appId);
+  const text = String(d.text || '').trim();
+  const chips = d.chips.map(c => ({ icon: c.icon, name: c.name }));
+  if (!text && !chips.length) return;
+  const chat = state.chats[appId] || (state.chats[appId] = []);
+  chat.push({ id: nextId('m'), from: 'me', text, chips, t: now(), read: false });
+  state.drafts[appId] = { text: '', chips: [] };
+  a.preview = text || chips.map(c => c.name).join(', ');
+  a.lastAt = now();
+  a.pending = (a.pending || 0) + 1;
+  save();
+  refresh({ forceId: appId, scroll: true });
+  scheduleReply(appId);
+}
+
+function scheduleReply(appId) {
+  if (replyTimers[appId]) return;
+  const tick = () => {
+    replyTimers[appId] = null;
+    const a = getApp(appId);
+    if (!a) return;
+    const chat = state.chats[appId] || (state.chats[appId] = []);
+    const pend = a.pending || 0;
+    if (pend <= 0) { refresh(); return; }
+    a.pending = pend - 1;
+    // mark the last unread message as read
+    for (let i = chat.length - 1; i >= 0; i--) {
+      if (chat[i].from === 'me' && !chat[i].read) { chat[i].read = true; break; }
+    }
+    const reply = cannedReply(a);
+    chat.push({ id: nextId('m'), from: 'them', text: reply, t: now() });
+    a.preview = reply;
+    a.lastAt = now();
+    save();
+    refresh({ scroll: true });
+    if ((a.pending || 0) > 0) replyTimers[appId] = setTimeout(tick, 650);
+  };
+  replyTimers[appId] = setTimeout(tick, 1150);
+}
+
+function activePaneId() {
+  const L = state.layout;
+  return (L.active && isOpen(L.active)) ? L.active : null;
+}
+
+function attachChip(item, kind) {
+  const id = activePaneId();
+  const a = id ? getApp(id) : null;
+  if (!id || !a) { toast('Open an app first, then attach'); return false; }
+  if (a.type !== 'ai') { toast('This pane has no message box. Open an AI app to attach.'); return false; }
+  const d = draftOf(id);
+  if (d.chips.some(c => c.name === item.name && c.icon === item.icon)) { toast('Already attached'); return false; }
+  d.chips.push({ icon: item.icon || '📎', name: item.name, kind });
+  save();
+  refresh();
+  const inp = document.getElementById('inp-' + id);
+  if (inp) inp.focus();
+  toast('Attached to ' + a.name + '’s message');
+  return true;
+}
+/* ============================================================
+   Sheets
+   ============================================================ */
+
+function openSheet(name) {
+  $$('.sheet').forEach(s => {
+    const on = s.id === 'sheet-' + name;
+    s.classList.toggle('open', on);
+    s.hidden = !on;
+  });
+  scrimEl.classList.add('open');
+  document.body.classList.add('sheet-open');
+}
+function closeSheets() {
+  if (editTimer) { clearTimeout(editTimer); editTimer = null; }
+  editState = null;
+  $$('.sheet').forEach(s => { s.classList.remove('open'); s.hidden = true; });
+  scrimEl.classList.remove('open');
+  document.body.classList.remove('sheet-open');
+}
+
+/* ---------- Add app ---------- */
+const addEls = {};
+function addEl(id) { return document.getElementById(id); }
+
+function renderAddColors() {
+  const box = addEl('af-colors');
+  box.innerHTML = COLORS.map(c => `<button class="sw${c === addState.color ? ' on' : ''}" type="button" data-color="${c}" style="background:${c}" aria-label="Colour ${c}" aria-pressed="${c === addState.color}"></button>`).join('');
+  addEl('af-prev').style.background = addState.color;
+  addEl('af-prev').textContent = addState.face || '🤖';
+}
+function setAddType(type) {
+  addState.type = type;
+  $$('#af-type button').forEach(b => {
+    const on = b.dataset.type === type;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  addEl('af-link-opt').textContent = type === 'site' ? '(needed for a saved site)' : '(optional)';
+  addEl('af-link').placeholder = type === 'site' ? 'https://example.com' : 'https://… (optional)';
+}
+function openAddSheet() {
+  addEl('af-name').value = '';
+  addState.face = EMOJI_POOL[Math.floor(Math.random() * EMOJI_POOL.length)];
+  addState.color = COLORS[Math.floor(Math.random() * 10)];
+  addEl('af-face').value = addState.face;
+  addEl('af-link').value = '';
+  addEl('af-mcp').value = '';
+  addEl('af-webhook').value = '';
+  addEl('af-err').textContent = '';
+  setAddType('ai');
+  renderAddColors();
+  openSheet('add');
+  setTimeout(() => { try { addEl('af-name').focus(); } catch (e) {} }, 260);
+}
+
+function normalizeLink(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'https://' + s;
+  try { const u = new URL(s); if (!/^https?:$/.test(u.protocol)) return null; return u.href; }
+  catch (e) { return null; }
+}
+
+function saveNewApp() {
+  const err = addEl('af-err');
+  err.textContent = '';
+  const name = addEl('af-name').value.trim();
+  if (!name) { err.textContent = 'Give the app a name.'; addEl('af-name').focus(); return; }
+  if (state.apps.some(a => a.name.toLowerCase() === name.toLowerCase())) { err.textContent = 'That name is already in the list.'; addEl('af-name').focus(); return; }
+  const type = addState.type;
+  const rawLink = addEl('af-link').value.trim();
+  let url = '';
+  if (type === 'site') {
+    if (!rawLink) { err.textContent = 'Saved sites need a link.'; addEl('af-link').focus(); return; }
+    url = normalizeLink(rawLink);
+    if (!url) { err.textContent = 'That link does not look right. Use a full web address.'; addEl('af-link').focus(); return; }
+  } else if (rawLink) {
+    url = normalizeLink(rawLink);
+    if (!url) { err.textContent = 'That link does not look right. Use a full web address.'; addEl('af-link').focus(); return; }
+  }
+  const mcp = addEl('af-mcp').value.trim();
+  const webhook = addEl('af-webhook').value.trim();
+  const face = Array.from(addEl('af-face').value.trim() || addState.face || '🤖').slice(0, 2).join('') || '🤖';
+  const id = nextId('a');
+  const app = {
+    id, name, face, color: addState.color, type,
+    url: url || '', mcp, webhook,
+    replies: type === 'ai' ? [] : [], replyIdx: 0,
+    lastAt: now(),
+    preview: type === 'site' ? 'Saved site' : 'New app. Say hello.',
+    pending: 0
+  };
+  state.apps.push(app);
+  addRunning(id);
+  if (type === 'site') state.chats[id] = [];
+  state.drafts[id] = { text: '', chips: [] };
+  if (type === 'ai' && state.layout.split) {
+    // open the new app as the floating window so the split stays
+    setFloat(id); clampFloat(); state.layout.active = id;
+  } else {
+    state.layout.float = null;
+    state.layout.split = false; state.layout.secondary = null;
+    state.layout.primary = id; state.layout.active = id;
+  }
+  save();
+  closeSheets();
+  refresh({ scroll: true });
+  toast(name + (type === 'site' ? ' opened as a saved site' : ' added'));
+}
+
+/* ---------- Plugin shelf ---------- */
+const PLUG_META = {
+  images: { title: 'Images', sub: 'Tap an image to attach it to the message box.' },
+  notes: { title: 'Notes', sub: 'Tap a note to attach it to the message box.' },
+  drive: { title: 'Drive', sub: 'Tap a file to attach it to the message box.' },
+  links: { title: 'Links', sub: 'Tap a link to attach it to the message box.' }
+};
+
+function openPlugin(kind) {
+  pluginState = { kind: kind || null, adding: false, addType: 'link' };
+  renderPluginSheet();
+  openSheet('plugin');
+}
+
+function shelfItem(kind, id) {
+  return (state.shelf[kind] || []).find(it => it.id === id) || null;
+}
+
+function renderPluginSheet() {
+  const head = $('#pl-head'), body = $('#pl-body');
+  const kind = pluginState.kind;
+  const closeBtn = `<button class="icon-btn" type="button" data-close-sheet aria-label="Close">${ICON.x}</button>`;
+  const plusBtn = kind ? `<button class="icon-btn accent" type="button" id="pf-add" aria-label="Add your own link or note" title="Add your own link or note">${ICON.plus}</button>` : '';
+  head.innerHTML = `<span class="sheet-title">${kind ? esc(PLUG_META[kind].title) : 'Attach from plugins'}</span><span class="grow"></span>${plusBtn}${closeBtn}`;
+
+  if (!kind) {
+    body.innerHTML = `<div class="sheet-sub">Pick a plugin. Items attach to the active pane’s message box.</div>
+      <div class="plist">
+        <button class="pitem" type="button" data-plugin-open="images"><span class="pi-ico">🖼</span><span class="pi-txt"><b>Images</b><span>${state.shelf.images.length} pictures</span></span><span class="pi-go">›</span></button>
+        <button class="pitem" type="button" data-plugin-open="notes"><span class="pi-ico">📝</span><span class="pi-txt"><b>Notes</b><span>${state.shelf.notes.length} notes</span></span><span class="pi-go">›</span></button>
+        <button class="pitem" type="button" data-plugin-open="drive"><span class="pi-ico">📁</span><span class="pi-txt"><b>Drive</b><span>${state.shelf.drive.length} files</span></span><span class="pi-go">›</span></button>
+        <button class="pitem" type="button" data-plugin-open="links"><span class="pi-ico">🔗</span><span class="pi-txt"><b>Links</b><span>${state.shelf.links.length} links</span></span><span class="pi-go">›</span></button>
+      </div>`;
+    return;
+  }
+
+  let html = `<div class="sheet-sub">${esc(PLUG_META[kind].sub)}</div>`;
+  if (kind === 'images') {
+    html += '<div class="thumb-grid">' + state.shelf.images.map(it =>
+      `<button class="thumb" type="button" data-item="${esc(it.id)}" data-kind="images" style="background:${esc(it.grad || 'linear-gradient(135deg,#334,#223)')}" aria-label="Attach ${esc(it.name)}">
+        <span class="tico">${esc(it.icon || '🖼')}</span><span class="ttag">${esc(it.name)}</span>
+      </button>`).join('') + '</div>';
+  } else if (kind === 'notes') {
+    html += '<div class="plist">' + state.shelf.notes.map(it =>
+      `<button class="nitem" type="button" data-item="${esc(it.id)}" data-kind="notes" aria-label="Attach ${esc(it.name)}">
+        <b>${esc(it.icon || '📝')} ${esc(it.name)}</b><span>${esc(it.text || '')}</span>
+      </button>`).join('') + '</div>';
+  } else if (kind === 'drive') {
+    html += '<div class="plist">' + state.shelf.drive.map(it => {
+      const doc = it.lines ? `<div class="docsheet" aria-hidden="true"><div class="dh">${esc(it.name)}</div>${it.lines.map((l, i) => `<div class="dl ${i === 0 ? 'm' : (i === it.lines.length - 1 ? 's' : '')}"></div>`).join('')}<div style="font-size:9px;color:#8a94a8;margin-top:6px">${esc(it.lines.join(' · '))}</div></div>` : '';
+      return `<button class="doccard" type="button" data-item="${esc(it.id)}" data-kind="drive" aria-label="Attach ${esc(it.name)}">
+        ${doc}
+        <span class="docrow"><span class="pi-ico">${esc(it.icon || '📄')}</span><span class="pi-txt"><b class="dname">${esc(it.name)}</b><span class="dmeta">${esc(it.meta || 'File')}</span></span><span class="pi-go">›</span></span>
+      </button>`;
+    }).join('') + '</div>';
+  } else {
+    html += '<div class="plist">' + state.shelf.links.map(it =>
+      `<button class="pitem" type="button" data-item="${esc(it.id)}" data-kind="links" aria-label="Attach ${esc(it.name)}">
+        <span class="pi-ico">${esc(it.icon || '🔗')}</span><span class="pi-txt"><b>${esc(it.name)}</b><span>${esc(it.url || '')}</span></span><span class="pi-go">+</span>
+      </button>`).join('') + '</div>';
+  }
+
+  if (pluginState.adding) {
+    const isLink = pluginState.addType === 'link';
+    html += `<div class="panel-box" id="pf-form">
+      <div class="pb-title">Add your own</div>
+      <div class="seg" id="pf-type" role="group" aria-label="Item type" style="margin-top:6px">
+        <button type="button" data-addtype="link" class="${isLink ? 'on' : ''}">Link</button>
+        <button type="button" data-addtype="note" class="${isLink ? '' : 'on'}">Note</button>
+      </div>
+      <div class="field"><label for="pf-name">Name</label><input class="inp" id="pf-name" type="text" maxlength="40" placeholder="${isLink ? 'e.g. MDN: fetch' : 'e.g. Friday list'}" autocomplete="off"></div>
+      ${isLink
+        ? `<div class="field"><label for="pf-url">Link</label><input class="inp" id="pf-url" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`
+        : `<div class="field"><label for="pf-text">Note</label><textarea class="inp" id="pf-text" maxlength="240" placeholder="Write a short note…"></textarea></div>`}
+      <div class="form-err" id="pf-err"></div>
+      <div class="pf-actions"><button class="btn" type="button" id="pf-cancel">Cancel</button><button class="btn primary" type="button" id="pf-save">Save to shelf</button></div>
+    </div>`;
+  }
+  body.innerHTML = html;
+  if (pluginState.adding) {
+    const f = $('#pf-name');
+    if (f) setTimeout(() => { try { f.focus(); } catch (e) {} }, 60);
+  }
+}
+
+function saveCustomItem() {
+  const err = $('#pf-err');
+  if (err) err.textContent = '';
+  const name = ($('#pf-name') && $('#pf-name').value || '').trim();
+  const isLink = pluginState.addType === 'link';
+  if (isLink) {
+    const raw = ($('#pf-url') && $('#pf-url').value || '').trim();
+    const url = normalizeLink(raw);
+    if (!name) { err.textContent = 'Give the link a name.'; return; }
+    if (!url) { err.textContent = 'Add a full web address, for example https://example.com.'; return; }
+    state.shelf.links.push({ id: nextId('l'), icon: '🔗', name, url });
+    pluginState.adding = false;
+    save();
+    if (pluginState.kind !== 'links') { pluginState.kind = 'links'; }
+    renderPluginSheet();
+    toast('Link added to Links');
+  } else {
+    const text = ($('#pf-text') && $('#pf-text').value || '').trim();
+    if (!name) { err.textContent = 'Give the note a name.'; return; }
+    if (!text) { err.textContent = 'Write the note text.'; return; }
+    state.shelf.notes.push({ id: nextId('n'), icon: '📝', name, text });
+    pluginState.adding = false;
+    save();
+    if (pluginState.kind !== 'notes') { pluginState.kind = 'notes'; }
+    renderPluginSheet();
+    toast('Note added to Notes');
+  }
+}
+
+/* ---------- Edit app (image, name, tab colour) ---------- */
+const PIC_LIMIT = 8 * 1024 * 1024;
+
+function setEditMsg(id, msg) {
+  const el = addEl(id);
+  if (el) el.textContent = msg || '';
+}
+
+function renderEditPreview() {
+  if (!editState) return;
+  const d = editState;
+  const prev = addEl('ed-prev');
+  if (prev) prev.style.setProperty('--tab', d.tab);
+  ['ed-p-face', 'ed-p-face2'].forEach(id => {
+    const el = addEl(id);
+    if (!el) return;
+    el.style.backgroundColor = d.color;
+    el.style.backgroundImage = d.pic ? `url('${d.pic}')` : 'none';
+    el.style.backgroundSize = 'cover';
+    el.style.backgroundPosition = 'center';
+    el.textContent = d.pic ? '' : d.face;
+  });
+  const nm = (d.name || '').trim() || 'App';
+  const n1 = addEl('ed-p-name'), n2 = addEl('ed-p-name2');
+  if (n1) n1.textContent = nm;
+  if (n2) n2.textContent = nm;
+  const em = addEl('ed-emojis');
+  if (em) em.innerHTML = EMOJI_POOL.map(e => {
+    const on = !d.pic && d.face === e;
+    return `<button class="ebtn${on ? ' on' : ''}" type="button" data-emoji="${e}" aria-label="Use ${e} as the face" aria-pressed="${on ? 'true' : 'false'}">${e}</button>`;
+  }).join('');
+  const col = addEl('ed-colors');
+  if (col) col.innerHTML = COLORS.map(c => {
+    const on = !d.pic && d.color === c;
+    return `<button class="sw${on ? ' on' : ''}" type="button" data-color="${c}" style="background:${c}" aria-label="Face colour ${c}" aria-pressed="${on ? 'true' : 'false'}"></button>`;
+  }).join('');
+  const tabs = addEl('ed-tabs');
+  if (tabs) tabs.innerHTML = COLORS.map(c => {
+    const on = String(d.tab).toLowerCase() === c.toLowerCase();
+    return `<button class="sw${on ? ' on' : ''}" type="button" data-tab="${c}" style="background:${c}" aria-label="Tab colour ${c}" aria-pressed="${on ? 'true' : 'false'}"></button>`;
+  }).join('');
+  const ci = addEl('ed-color');
+  if (ci && /^#[0-9a-f]{6}$/i.test(d.tab || '')) ci.value = d.tab;
+  const clr = addEl('ed-pic-clear');
+  if (clr) clr.hidden = !d.pic;
+  const pick = addEl('ed-pick');
+  if (pick) pick.textContent = d.pic ? 'Change picture' : 'Add picture';
+}
+
+function openEditSheet(id, section) {
+  const a = getApp(id);
+  if (!a) return;
+  editState = { id, name: a.name, face: a.face, color: a.color, pic: a.pic || null, tab: tabOf(a) };
+  if (editTimer) { clearTimeout(editTimer); editTimer = null; }
+  const nmIn = addEl('ed-name');
+  if (nmIn) nmIn.value = a.name;
+  const f = addEl('ed-file');
+  if (f) f.value = '';
+  setEditMsg('ed-pic-msg', '');
+  setEditMsg('ed-name-msg', '');
+  renderEditPreview();
+  openSheet('edit');
+  const sec = section || 'all';
+  editTimer = setTimeout(() => {
+    editTimer = null;
+    if (!editState) return;
+    if (sec === 'name') { if (nmIn) { try { nmIn.focus(); nmIn.select(); } catch (e) {} } return; }
+    const box = addEl('ed-sec-' + (sec === 'tab' ? 'tab' : 'image'));
+    if (box && box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  }, 280);
+}
+
+function setEditFace(patch) {
+  if (!editState) return;
+  Object.assign(editState, patch);
+  setEditMsg('ed-pic-msg', '');
+  renderEditPreview();
+}
+
+function setEditTab(colour) {
+  if (!editState || !/^#[0-9a-f]{6}$/i.test(colour || '')) return;
+  editState.tab = colour.toLowerCase();
+  renderEditPreview();
+}
+
+function handleEditFile(file) {
+  if (!editState || !file) return;
+  setEditMsg('ed-pic-msg', '');
+  const typeOk = file.type ? /^image\//.test(file.type) : /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || '');
+  if (!typeOk) { setEditMsg('ed-pic-msg', 'That file is not a picture. Pick a JPEG, PNG, WebP or GIF image.'); return; }
+  if (file.size > PIC_LIMIT) { setEditMsg('ed-pic-msg', 'That picture is too large. Pick a file under 8 MB.'); return; }
+  const id = editState.id;
+  const fail = msg => { if (editState && editState.id === id) setEditMsg('ed-pic-msg', msg); };
+  const reader = new FileReader();
+  reader.onerror = () => fail('The picture could not be read. Try again.');
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => fail('That picture could not be opened. Try a JPEG or PNG file.');
+    img.onload = () => {
+      if (!editState || editState.id !== id) return;
+      const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if (!w || !h) { fail('That picture could not be opened. Try a JPEG or PNG file.'); return; }
+      const S = 96;
+      const canvas = document.createElement('canvas');
+      canvas.width = S; canvas.height = S;
+      const g = canvas.getContext('2d');
+      if (!g) { fail('The picture could not be shrunk on this device.'); return; }
+      const side = Math.min(w, h);
+      g.fillStyle = '#000000';
+      g.fillRect(0, 0, S, S);
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      try { g.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, S, S); }
+      catch (e) { fail('That picture could not be opened. Try a JPEG or PNG file.'); return; }
+      let url = '';
+      try { url = canvas.toDataURL('image/jpeg', 0.82); } catch (e) { url = ''; }
+      if (!/^data:image\/jpeg;base64,/.test(url)) { fail('The picture could not be shrunk on this device.'); return; }
+      editState.pic = url;
+      setEditMsg('ed-pic-msg', '');
+      renderEditPreview();
+    };
+    img.src = String(reader.result || '');
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveEdit() {
+  if (!editState) return;
+  const a = getApp(editState.id);
+  if (!a) { closeSheets(); return; }
+  setEditMsg('ed-name-msg', '');
+  const nmIn = addEl('ed-name');
+  const name = String(nmIn ? nmIn.value : '').trim().replace(/\s+/g, ' ');
+  if (!name) {
+    setEditMsg('ed-name-msg', 'Give the app a name.');
+    if (nmIn) { try { nmIn.focus(); } catch (e) {} }
+    return;
+  }
+  if (state.apps.some(x => x.id !== a.id && x.name.toLowerCase() === name.toLowerCase())) {
+    setEditMsg('ed-name-msg', 'That name is already in the list.');
+    if (nmIn) { try { nmIn.focus(); } catch (e) {} }
+    return;
+  }
+  a.name = name;
+  a.face = editState.face || a.face || '🤖';
+  a.color = editState.color || a.color;
+  if (editState.pic) a.pic = editState.pic; else delete a.pic;
+  a.tab = editState.tab || tabOf(a);
+  save();
+  closeSheets();
+  refresh();
+  toast(name + ' updated');
+}
+
+/* ---------- Reset demo ---------- */
+function doReset() {
+  for (const id in replyTimers) { clearTimeout(replyTimers[id]); delete replyTimers[id]; }
+  try { localStorage.removeItem(STORE); } catch (e) {}
+  state = seedState();
+  builtSig = '';
+  ui.query = '';
+  searchEl.value = '';
+  closeSheets();
+  save();
+  refresh({ scroll: true });
+  toast('Demo reset');
+}
+
+/* ============================================================
+   Window button actions
+   ============================================================ */
+
+function handleAct(act, appId, el) {
+  switch (act) {
+    case 'split': doSplit(appId); break;
+    case 'panel': doPanel(appId); break;
+    case 'expand': doExpand(appId); break;
+    case 'close': doClose(appId); break;
+    case 'kill': doKill(appId); break;
+    case 'edit': openEditSheet(appId, el && el.dataset.sec); break;
+    case 'min': doMin(appId); break;
+    case 'send': send(appId); break;
+    case 'mic': {
+      const d = draftOf(appId);
+      if (!d.text.trim()) d.text = 'Remind me to check the mesh before Friday.';
+      save();
+      refresh({ forceId: appId });
+      const inp = document.getElementById('inp-' + appId);
+      if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+      toast('Voice input is simulated');
+      break;
+    }
+    case 'plus': {
+      const id = activePaneId();
+      if (!id) { toast('Open an app first'); break; }
+      openPlugin(null);
+      break;
+    }
+    case 'unchip': {
+      const d = draftOf(appId);
+      const i = Number(el && el.dataset.i);
+      if (!isNaN(i) && d.chips[i]) { d.chips.splice(i, 1); save(); refresh(); }
+      break;
+    }
+  }
+}
+
+/* ============================================================
+   Events
+   ============================================================ */
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const actEl = t.closest('[data-act]');
+  if (actEl) { handleAct(actEl.dataset.act, actEl.dataset.app, actEl); return; }
+
+  const sheetClose = t.closest('[data-close-sheet]');
+  if (sheetClose) { closeSheets(); return; }
+
+  const row = t.closest('[data-open]');
+  if (row) { openRow(row.dataset.open); return; }
+
+  const plg = t.closest('[data-plugin]');
+  if (plg) { openPlugin(plg.dataset.plugin); return; }
+
+  const pOpen = t.closest('[data-plugin-open]');
+  if (pOpen) { openPlugin(pOpen.dataset.pluginOpen); return; }
+
+  if (t.closest('#pf-add')) { pluginState.adding = !pluginState.adding; renderPluginSheet(); return; }
+  if (t.closest('#pf-cancel')) { pluginState.adding = false; renderPluginSheet(); return; }
+  if (t.closest('#pf-save')) { saveCustomItem(); return; }
+  const addTypeBtn = t.closest('[data-addtype]');
+  if (addTypeBtn) { pluginState.addType = addTypeBtn.dataset.addtype; renderPluginSheet(); return; }
+
+  const item = t.closest('[data-item]');
+  if (item) {
+    const kind = item.dataset.kind, id = item.dataset.item;
+    const it = shelfItem(kind, id);
+    if (it && attachChip(it, kind)) closeSheets();
+    return;
+  }
+
+  if (t.closest('#ed-pick')) { const f = addEl('ed-file'); if (f) { f.value = ''; f.click(); } return; }
+  if (t.closest('#ed-pic-clear')) { setEditFace({ pic: null }); return; }
+  if (t.closest('#ed-save')) { saveEdit(); return; }
+  const edEmoji = t.closest('#ed-emojis [data-emoji]');
+  if (edEmoji) { setEditFace({ face: edEmoji.dataset.emoji, pic: null }); return; }
+  const edCol = t.closest('#ed-colors [data-color]');
+  if (edCol) { setEditFace({ color: edCol.dataset.color, pic: null }); return; }
+  const edTab = t.closest('#ed-tabs [data-tab]');
+  if (edTab) { setEditTab(edTab.dataset.tab); return; }
+  const sw = t.closest('[data-color]');
+  if (sw) { addState.color = sw.dataset.color; renderAddColors(); return; }
+  const seg = t.closest('#af-type [data-type]');
+  if (seg) { setAddType(seg.dataset.type); return; }
+  if (t.closest('#af-save')) { saveNewApp(); return; }
+  if (t.closest('#btnAddApp')) { openAddSheet(); return; }
+  if (t.closest('#btnReset')) { openSheet('reset'); return; }
+  if (t.closest('#rf-reset')) { doReset(); return; }
+  if (t === scrimEl) { closeSheets(); return; }
+});
+
+/* typing in a message box */
+document.addEventListener('input', e => {
+  const inp = e.target.closest('[data-input]');
+  if (inp) {
+    const id = inp.dataset.input;
+    draftOf(id).text = inp.value;
+    const pane = inp.closest('.pane');
+    const send = pane && $('.send', pane);
+    if (send) send.disabled = !canSend(draftOf(id));
+    save();
+  }
+  const face = e.target.closest('#af-face');
+  if (face) {
+    addState.face = face.value.trim() || '🤖';
+    addEl('af-prev').textContent = addState.face;
+  }
+  if (e.target.id === 'ed-name') {
+    setEditMsg('ed-name-msg', '');
+    if (editState) { editState.name = e.target.value; renderEditPreview(); }
+  }
+  if (e.target.id === 'ed-color') setEditTab(e.target.value);
+});
+
+/* picture file picker and colour picker */
+document.addEventListener('change', e => {
+  if (!e.target.closest) return;
+  const file = e.target.closest('#ed-file');
+  if (file) { handleEditFile(file.files && file.files[0]); return; }
+  const colour = e.target.closest('#ed-color');
+  if (colour) setEditTab(colour.value);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if ($('.sheet.open')) { closeSheets(); e.preventDefault(); } return; }
+  const inp = e.target.closest('[data-input]');
+  if (inp && e.key === 'Enter') {
+    e.preventDefault();
+    send(inp.dataset.input);
+    return;
+  }
+  const nameInp = e.target.closest('#af-name, #af-link, #af-mcp, #af-webhook');
+  if (nameInp && e.key === 'Enter') { e.preventDefault(); saveNewApp(); }
+  if (e.target.id === 'ed-name' && e.key === 'Enter') { e.preventDefault(); saveEdit(); }
+});
+
+document.addEventListener('focusin', e => {
+  const inp = e.target.closest('[data-input]');
+  if (inp) setActive(inp.dataset.input);
+});
+
+document.addEventListener('pointerdown', e => {
+  const pane = e.target.closest('[data-pane]');
+  if (pane && !e.target.closest('button') && !e.target.closest('a')) setActive(pane.dataset.pane);
+}, true);
+
+/* search */
+searchEl.addEventListener('input', () => {
+  ui.query = searchEl.value;
+  renderRail();
+});
+
+/* ---------- drag: floating pane header ---------- */
+let floatDrag = null;
+let splitDrag = null;
+const stageEv = stageEl;
+stageEv.addEventListener('scroll', e => {
+  const chat = e.target && e.target.closest ? e.target.closest('.chat') : null;
+  if (chat && chat.dataset.chat) chatPos[chat.dataset.chat] = chat.scrollTop;
+}, true);
+
+stageEv.addEventListener('pointerdown', e => {
+  const head = e.target.closest('.fhead');
+  if (head) {
+    if (e.target.closest('button')) return;
+    const fl = head.closest('.float');
+    if (!fl) return;
+    const id = fl.dataset.float;
+    const L = state.layout;
+    if (!L.float || L.float.appId !== id) return;
+    const sr = stageEv.getBoundingClientRect();
+    floatDrag = { pointerId: e.pointerId, el: fl, sr, dx: e.clientX - (sr.left + L.float.x), dy: e.clientY - (sr.top + L.float.y), w: L.float.w, h: L.float.h, nx: null, ny: null };
+    fl.classList.add('dragging');
+    try { head.setPointerCapture(e.pointerId); } catch (err) {}
+    setActive(id);
+    e.preventDefault();
+    return;
+  }
+  const handle = e.target.closest('.split-handle');
+  if (handle) {
+    const wrap = handle.closest('.stage-panes');
+    splitDrag = { pointerId: e.pointerId, wrap, r: wrap.getBoundingClientRect(), handle };
+    handle.classList.add('on');
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  }
+});
+
+stageEv.addEventListener('pointermove', e => {
+  if (floatDrag && e.pointerId === floatDrag.pointerId) {
+    const d = floatDrag;
+    const x = clamp(e.clientX - d.sr.left - d.dx, 0, Math.max(0, d.sr.width - d.w));
+    const y = clamp(e.clientY - d.sr.top - d.dy, 0, Math.max(0, d.sr.height - 36));
+    d.el.style.left = x + 'px';
+    d.el.style.top = y + 'px';
+    d.nx = x; d.ny = y;
+    e.preventDefault();
+    return;
+  }
+  if (splitDrag && e.pointerId === splitDrag.pointerId) {
+    const d = splitDrag;
+    const pct = clamp((e.clientY - d.r.top) / Math.max(1, d.r.height), 0.22, 0.78);
+    d.wrap.style.setProperty('--split', pct.toFixed(3));
+    state.layout.ratio = pct;
+    e.preventDefault();
+  }
+});
+
+function endDrag(e) {
+  if (floatDrag && (!e || e.pointerId === floatDrag.pointerId)) {
+    const d = floatDrag;
+    if (d.nx != null && state.layout.float) { state.layout.float.x = d.nx; state.layout.float.y = d.ny; }
+    d.el.classList.remove('dragging');
+    floatDrag = null;
+    save();
+  }
+  if (splitDrag && (!e || e.pointerId === splitDrag.pointerId)) {
+    splitDrag.handle.classList.remove('on');
+    splitDrag = null;
+    save();
+  }
+}
+stageEv.addEventListener('pointerup', endDrag);
+stageEv.addEventListener('pointercancel', endDrag);
+window.addEventListener('resize', () => { clampFloat(); updateStageLive(); });
+
+/* age labels tick */
+setInterval(() => { if (!document.querySelector('.sheet.open')) renderRail(); }, 30000);
+
+/* ---------- init ---------- */
+state = loadState();
+if (!state) { state = seedState(); save(); }
+else if (state.layout.primary || state.layout.float) save();
+clampFloat();
+refresh({ scroll: true });
+window.__launcher = { get state() { return state; }, get chatPos() { return chatPos; }, version: 'sim-3' };
+})();
+</script>
+</body>
+</html>
