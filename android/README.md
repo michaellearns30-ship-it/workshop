@@ -1,23 +1,34 @@
 # AI Launcher for Android
 
-This is a small WebView wrapper for the launcher simulator page, so it can be installed on a phone as an app.
+This is the Android app for the AI Launcher page. The page runs full screen in a WebView. A small bridge lets the page list and open phone apps, open web links, and close sheets with the back button.
 
 - App name: AI Launcher
 - Package: `com.mike.ailauncher`
-- Version: 1.0 (debug build)
+- Version: 1.1 (versionCode 2, debug build)
 - Page inside the app: `app/src/main/assets/index.html`, copied from `public/launcher/index.html`
-- Page sha256: `d109b48c676d6aea76b3a385cfd9aac44abc472fddbfb1d016b71c330e0c7d25`
+- Page sha256: `06c789ddac4320a09cae17a7d203b24ce0ff121c61b83b53fcc8e8a69f27ed67`
 
-The app is a wrapper around the simulator. The AI replies are fake and the SIMULATOR tag stays.
+Version 1.1 is a real launcher. The fake AI replies, the chat boxes, the plugins shelf and the SIMULATOR tag are gone. Version 1.0 data on the phone is ignored; the app starts with five default AI chat links that can be deleted.
 
 ## What the app does
 
 - Opens the page full screen in a WebView. No browser bars, no zoom controls, black background.
-- Bundles the page in the APK so it opens offline. Saved-site panes still need the internet.
-- Uses only the INTERNET permission.
-- Adds a file chooser so the Change image picker works inside the APK.
-- Back button: goes back in the page if it can, else closes the keyboard if it is open, else leaves the app.
+- Bundles the page in the APK so it opens offline. Links still need the internet.
+- Tap a row to open the app. A web app or AI chat opens in the phone browser with `AndroidLauncher.openUrl(url, token)`. A phone app opens with `AndroidLauncher.launchApp(pkg, token)`.
+- Running apps keep a green dot and the text "In background". The row X button closes the app and clears the dot. "Close all" clears every dot. Android decides the real lifetime of another app; the close button clears it in the launcher.
+- "My Apps" lists every app with Edit and Delete. Delete removes any app, including the default ones. The edit sheet changes the image, name, tab colour, link, MCP address and webhook, and has a Delete button.
+- "Add app" adds a web app or AI chat by link (with preset buttons for Claude, ChatGPT, Gemini, Grok and DeepSeek), or a phone app picked from the apps installed on the phone. It can also take an emoji, a colour, a picture from the phone, an MCP address and a webhook.
+- `AndroidLauncher.listApps()` returns the phone apps that have a launcher icon as JSON, sorted by name.
+- `AndroidLauncher.setSheetOpen(open)` lets the back button close an open sheet first.
+- Adds a file chooser so the picture picker works inside the APK.
+- Back button: closes an open sheet if there is one, else goes back in the page if it can, else closes the keyboard if it is open, else leaves the app.
 - Keeps the status bar dark with light icons. The status bar is not hidden.
+- Uses only the INTERNET permission. The `<queries>` block in the manifest lets the launcher see apps that have a launcher icon (needed on Android 11 and later).
+
+## What the web page does without the app
+
+- On the website there is no bridge, so rows open links in panes inside the page. Sites that allow framing load in the pane; the big AI chat sites show an "Open in browser" card instead. Split view, floating panes and the pane close button work there.
+- The "Phone app" type is hidden on the web page.
 
 ## Build steps
 
@@ -45,7 +56,7 @@ Needs JDK 17 and the Android SDK (platform 35, build-tools 35).
 
 `.github/workflows/build-apk.yml` runs on `ubuntu-latest` when `android/`, the launcher page, or the workflow changes, and on manual dispatch.
 
-It copies the page into assets and checks its sha256, makes sure the Gradle wrapper files are in the repo, runs `./gradlew assembleDebug`, checks the page hash inside the APK, uploads the artifact `ai-launcher-v1.0-apk`, and publishes the release asset `ai-launcher-v1.0.apk` on tag `ai-launcher-v1.0`.
+It copies the page into assets and checks its sha256, makes sure the Gradle wrapper files are in the repo, runs `./gradlew assembleDebug`, checks the page hash inside the APK, uploads the artifact `ai-launcher-v1.1-apk`, sets the release title and notes to 1.1, and overwrites the release asset `ai-launcher-v1.0.apk` on tag `ai-launcher-v1.0` (same link as 1.0).
 
 Download link for the phone:
 

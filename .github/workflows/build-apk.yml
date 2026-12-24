@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp public/launcher/index.html android/app/src/main/assets/index.html
-          echo "d109b48c676d6aea76b3a385cfd9aac44abc472fddbfb1d016b71c330e0c7d25  android/app/src/main/assets/index.html" | sha256sum -c -
+          echo "06c789ddac4320a09cae17a7d203b24ce0ff121c61b83b53fcc8e8a69f27ed67  android/app/src/main/assets/index.html" | sha256sum -c -
 
       - name: Ensure Gradle wrapper
         working-directory: android
@@ -65,7 +65,7 @@ jobs:
       - name: Check the page inside the APK
         run: |
           unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/index.html | sha256sum
-          unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/index.html | sha256sum | grep -q '^d109b48c676d6aea76b3a385cfd9aac44abc472fddbfb1d016b71c330e0c7d25 '
+          unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/index.html | sha256sum | grep -q '^06c789ddac4320a09cae17a7d203b24ce0ff121c61b83b53fcc8e8a69f27ed67 '
 
       - name: Report APK size and hash
         run: |
@@ -76,7 +76,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ai-launcher-v1.0-apk
+          name: ai-launcher-v1.1-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publish release asset
@@ -84,12 +84,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          NOTES="Debug APK of AI Launcher (com.mike.ailauncher, version 1.1). Real launcher: tap a row to open a phone app or a web link; add and delete any app in My Apps. The fake AI replies and the simulator tag are removed."
           cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/ai-launcher-v1.0.apk
           if ! gh release view ai-launcher-v1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create ai-launcher-v1.0 /tmp/ai-launcher-v1.0.apk \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "AI Launcher 1.0" \
-              --notes "Debug APK of AI Launcher (com.mike.ailauncher, version 1.0). It wraps the launcher simulator page. The AI replies are fake and the SIMULATOR tag stays."
+              --title "AI Launcher 1.1" \
+              --notes "$NOTES"
           fi
+          gh release edit ai-launcher-v1.0 --repo "$GITHUB_REPOSITORY" --title "AI Launcher 1.1" --notes "$NOTES"
           gh release upload ai-launcher-v1.0 /tmp/ai-launcher-v1.0.apk --repo "$GITHUB_REPOSITORY" --clobber
